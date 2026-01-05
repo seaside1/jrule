@@ -49,6 +49,7 @@
     + [Example 45 - Getting the timestamp of the previous state update/change when a state change event occurred](#example-45---getting-the-timestamp-of-the-previous-state-update-change-when-a-state-change-event-occurred)
     + [Example 46 - Getting the source that triggered the event](#example-46---getting-the-source-that-triggered-the-event)
     + [Example 47 - Send a push-notification through myOpenhab module action](#example-47---send-a-push-notification-through-myopenhab-module-action)
+    + [Example 48 - Rule inheritance](#example-48---rule-inheritance)
     
 
 ### Example 1 - Invoke another item Switch from rule
