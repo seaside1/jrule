@@ -70,6 +70,13 @@ public class JRuleModuleActionClassGeneratorTest {
         List<ConfigDescriptionParameter> configDescriptions = new ArrayList<>();
         configDescriptions.add(ConfigDescriptionParameterBuilder.create("param1", ConfigDescriptionParameter.Type.TEXT)
                 .withDescription("Description").withLabel("Label").build());
+        // Names that are no valid Java identifiers, or clash with the generated local variable (see #228)
+        configDescriptions.add(ConfigDescriptionParameterBuilder
+                .create("Device Id", ConfigDescriptionParameter.Type.INTEGER).withLabel("Device").build());
+        configDescriptions.add(ConfigDescriptionParameterBuilder.create("context", ConfigDescriptionParameter.Type.TEXT)
+                .withLabel("Context").build());
+        configDescriptions.add(ConfigDescriptionParameterBuilder
+                .create("class", ConfigDescriptionParameter.Type.BOOLEAN).withLabel("Class").build());
 
         @Nullable
         Set<String> tags = Set.of("TAG1", "TAG2");
