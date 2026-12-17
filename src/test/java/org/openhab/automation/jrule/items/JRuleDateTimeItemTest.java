@@ -13,6 +13,7 @@
 package org.openhab.automation.jrule.items;
 
 import java.time.ZonedDateTime;
+import java.util.Date;
 import java.util.List;
 import java.util.Optional;
 
@@ -63,6 +64,29 @@ class JRuleDateTimeItemTest extends JRuleItemTestBase {
         Assertions.assertEquals(now.withFixedOffsetZone(), item.getStateAsDateTime().getValue().withFixedOffsetZone());
 
         // verify event calls
+        verifyEventTypes(testInfo, 2, 0);
+    }
+
+    @Test
+    public void testSendCommandIfDifferent(TestInfo testInfo) {
+        JRuleDateTimeItem item = (JRuleDateTimeItem) getJRuleItem();
+        ZonedDateTime time = ZonedDateTime.parse("2026-12-17T10:15:30+01:00");
+        item.sendCommandIfDifferent(time); // state is NULL: sent
+        item.sendCommandIfDifferent(time); // same time: skipped
+        item.sendCommandIfDifferent(new JRuleDateTimeValue(time)); // same time: skipped
+        item.sendCommandIfDifferent(Date.from(time.toInstant())); // same instant: skipped
+        item.sendCommandIfDifferent(time.plusMinutes(1)); // sent
+        verifyEventTypes(testInfo, 0, 2);
+    }
+
+    @Test
+    public void testPostUpdateIfDifferent(TestInfo testInfo) {
+        JRuleDateTimeItem item = (JRuleDateTimeItem) getJRuleItem();
+        ZonedDateTime time = ZonedDateTime.parse("2026-12-17T10:15:30+01:00");
+        item.postUpdateIfDifferent(new JRuleDateTimeValue(time)); // state is NULL: sent
+        item.postUpdateIfDifferent(time); // same time: skipped
+        item.postUpdateIfDifferent(Date.from(time.toInstant())); // same instant: skipped
+        item.postUpdateIfDifferent(time.plusMinutes(1)); // sent
         verifyEventTypes(testInfo, 2, 0);
     }
 

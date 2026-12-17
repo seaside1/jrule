@@ -101,6 +101,25 @@ class JRuleColorItemTest extends JRuleItemTestBase {
         verifyEventTypes(testInfo, 4, 0);
     }
 
+    @Test
+    public void testSendCommandIfDifferent(TestInfo testInfo) {
+        JRuleColorItem item = (JRuleColorItem) getJRuleItem();
+        item.sendCommandIfDifferent(new JRuleHsbValue(10, 20, 30)); // state is NULL: sent
+        item.sendCommandIfDifferent(new JRuleHsbValue(10, 20, 30)); // same color: skipped
+        item.sendCommandIfDifferent(30); // brightness already 30%: skipped
+        item.sendCommandIfDifferent(new JRuleHsbValue(10, 20, 40)); // sent
+        verifyEventTypes(testInfo, 0, 2);
+    }
+
+    @Test
+    public void testPostUpdateIfDifferent(TestInfo testInfo) {
+        JRuleColorItem item = (JRuleColorItem) getJRuleItem();
+        item.postUpdateIfDifferent(new JRuleHsbValue(10, 20, 30)); // state is NULL: sent
+        item.postUpdateIfDifferent(new JRuleHsbValue(10, 20, 30)); // same color: skipped
+        item.postUpdateIfDifferent(new JRuleHsbValue(10, 20, 40)); // sent
+        verifyEventTypes(testInfo, 2, 0);
+    }
+
     @Override
     protected JRuleItem getJRuleItem() {
         return new JRuleInternalColorItem(ITEM_NAME, "Label", "Type", "Id", mock, List.of("Lighting", "Inside"));

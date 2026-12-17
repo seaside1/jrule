@@ -63,6 +63,27 @@ class JRuleStringItemTest extends JRuleItemTestBase {
         verifyEventTypes(testInfo, 2, 0);
     }
 
+    @Test
+    public void testSendCommandIfDifferent(TestInfo testInfo) {
+        JRuleStringItem item = (JRuleStringItem) getJRuleItem();
+        item.sendCommandIfDifferent("HEAT"); // state is NULL: sent
+        item.sendCommandIfDifferent("HEAT"); // same value: skipped
+        item.sendCommandIfDifferent(new JRuleStringValue("HEAT")); // same value: skipped
+        item.sendCommandIfDifferent("COOL"); // sent
+        Assertions.assertEquals("COOL", item.getStateAsString());
+        verifyEventTypes(testInfo, 0, 2);
+    }
+
+    @Test
+    public void testPostUpdateIfDifferent(TestInfo testInfo) {
+        JRuleStringItem item = (JRuleStringItem) getJRuleItem();
+        item.postUpdateIfDifferent(new JRuleStringValue("HEAT")); // state is NULL: sent
+        item.postUpdateIfDifferent("HEAT"); // same value: skipped
+        item.postUpdateIfDifferent("COOL"); // sent
+        Assertions.assertEquals("COOL", item.getStateAsString());
+        verifyEventTypes(testInfo, 2, 0);
+    }
+
     @Override
     protected JRuleItem getJRuleItem() {
         return new JRuleInternalStringItem(ITEM_NAME, "Label", "Type", "Id", mock, List.of("Lighting", "Inside"));

@@ -57,6 +57,11 @@ public abstract class JRuleItemTestBase {
     public static final String METADATA_VOICE_SYSTEM = "voiceSystem";
 
     protected EventPublisher eventPublisher;
+    protected ItemRegistry itemRegistry;
+    protected GenericItem ohItem;
+    protected GenericItem ohItem2;
+    protected GenericItem ohItem3;
+    protected GroupItem ohGroupItem;
 
     protected final JRuleMetadataRegistry mock = Mockito.mock(JRuleMetadataRegistry.class);
 
@@ -64,14 +69,14 @@ public abstract class JRuleItemTestBase {
     public void init() throws ItemNotFoundException {
         JRuleItemRegistry.clear();
 
-        ItemRegistry itemRegistry = Mockito.mock(ItemRegistry.class);
-        GenericItem ohItem = getOhItem(ITEM_NAME);
-        GenericItem ohItem2 = getOhItem(ITEM_NAME_2);
-        GroupItem ohGroupItem = new GroupItem(GROUP_NAME, getOhItem(null));
+        itemRegistry = Mockito.mock(ItemRegistry.class);
+        ohItem = getOhItem(ITEM_NAME);
+        ohItem2 = getOhItem(ITEM_NAME_2);
+        ohGroupItem = new GroupItem(GROUP_NAME, getOhItem(null));
         ohGroupItem.addMember(ohItem);
         ohGroupItem.addMember(ohItem2);
         GroupItem ohSubGroupItem = new GroupItem(GROUP_NAME_2, getOhItem(null));
-        GenericItem ohItem3 = getOhItem(SUB_ITEM_NAME);
+        ohItem3 = getOhItem(SUB_ITEM_NAME);
         ohSubGroupItem.addMember(ohItem3);
         ohGroupItem.addMember(ohSubGroupItem);
         Mockito.when(itemRegistry.getItem(ITEM_NAME)).thenReturn(ohItem);
@@ -87,12 +92,10 @@ public abstract class JRuleItemTestBase {
             Event event = invocationOnMock.getArgument(0);
             if (event instanceof ItemStateEvent) {
                 State state = ((ItemStateEvent) event).getItemState();
-                ohItem.setState(state);
-                ohGroupItem.setState(state);
+                setStateOnAll(state, ohItem, ohItem2, ohItem3, ohGroupItem, ohSubGroupItem);
             } else if (event instanceof ItemCommandEvent) {
                 if (((ItemCommandEvent) event).getItemCommand() instanceof State state) {
-                    ohItem.setState(state);
-                    ohGroupItem.setState(state);
+                    setStateOnAll(state, ohItem, ohItem2, ohItem3, ohGroupItem, ohSubGroupItem);
                 } else {
                     LOG.warn("do nothing with commands which are not changing the state: "
                             + ((ItemCommandEvent) event).getItemCommand());
@@ -108,6 +111,12 @@ public abstract class JRuleItemTestBase {
         Mockito.when(mock.getAllMetadata(Mockito.anyString()))
                 .thenReturn(Map.of("Speech", new JRuleItemMetadata("SetLightState", Map.of("location", "Livingroom")),
                         METADATA_VOICE_SYSTEM, new JRuleItemMetadata(METADATA_WHAT_S_THE_TIME)));
+    }
+
+    private static void setStateOnAll(State state, GenericItem... items) {
+        for (GenericItem item : items) {
+            item.setState(state);
+        }
     }
 
     protected abstract JRuleItem getJRuleItem();

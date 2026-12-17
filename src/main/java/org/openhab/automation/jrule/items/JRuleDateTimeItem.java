@@ -46,12 +46,34 @@ public interface JRuleDateTimeItem extends JRuleItem {
     }
 
     /**
+     * Sends a date time command only if current state is different
+     *
+     * @param command command to send
+     */
+    default void sendCommandIfDifferent(JRuleDateTimeValue command) {
+        if (isStateDifferentFrom(command)) {
+            sendUncheckedCommand(command);
+        }
+    }
+
+    /**
      * Sends a date-time update
      * 
      * @param state update to send
      */
     default void postUpdate(JRuleDateTimeValue state) {
         postUncheckedUpdate(state);
+    }
+
+    /**
+     * Sends a date time update only if current state is different
+     *
+     * @param state update to send
+     */
+    default void postUpdateIfDifferent(JRuleDateTimeValue state) {
+        if (isStateDifferentFrom(state)) {
+            postUncheckedUpdate(state);
+        }
     }
 
     /**
@@ -64,12 +86,30 @@ public interface JRuleDateTimeItem extends JRuleItem {
     }
 
     /**
+     * Sends a date time command only if current state is different
+     *
+     * @param command command to send
+     */
+    default void sendCommandIfDifferent(Date command) {
+        sendCommandIfDifferent(new JRuleDateTimeValue(command));
+    }
+
+    /**
      * sends a date-time command
      * 
      * @param command date to send
      */
     default void sendCommand(ZonedDateTime command) {
         sendUncheckedCommand(new JRuleDateTimeValue(command));
+    }
+
+    /**
+     * Sends a date time command only if current state is different
+     *
+     * @param command command to send
+     */
+    default void sendCommandIfDifferent(ZonedDateTime command) {
+        sendCommandIfDifferent(new JRuleDateTimeValue(command));
     }
 
     /**
@@ -82,12 +122,30 @@ public interface JRuleDateTimeItem extends JRuleItem {
     }
 
     /**
+     * Sends a date time update only if current state is different
+     *
+     * @param state update to send
+     */
+    default void postUpdateIfDifferent(Date state) {
+        postUpdateIfDifferent(new JRuleDateTimeValue(state));
+    }
+
+    /**
      * sends a date-time update
      * 
      * @param state date to send
      */
     default void postUpdate(ZonedDateTime state) {
         postUncheckedUpdate(new JRuleDateTimeValue(state));
+    }
+
+    /**
+     * Sends a date time update only if current state is different
+     *
+     * @param state update to send
+     */
+    default void postUpdateIfDifferent(ZonedDateTime state) {
+        postUpdateIfDifferent(new JRuleDateTimeValue(state));
     }
 
     default JRuleDateTimeValue getStateAsDateTime() {

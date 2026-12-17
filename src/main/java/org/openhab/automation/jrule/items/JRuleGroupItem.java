@@ -38,6 +38,27 @@ public interface JRuleGroupItem<I extends JRuleItem> extends JRuleItem {
         return JRuleEventHandler.get().getGroupMemberItems(getName(), recursive).stream().collect(Collectors.toSet());
     }
 
+    /**
+     * A group is considered different if any of its (recursive, non-group) members differs from the value. The
+     * state of the group itself is not used, since it is either an aggregation that can hide differing members, or
+     * not set at all for groups without an aggregation function. A group without members falls back to its own
+     * state.
+     *
+     * @param value value to compare the member states with
+     * @return true if the state of any member differs from the value
+     */
+    @Override
+    default boolean isStateDifferentFrom(JRuleValue value) {
+        // Not memberItems(true): typed groups cast every member to their own item type, which fails for members of
+        // other types and for untyped subgroups
+        Set<JRuleItem> members = JRuleEventHandler.get().getGroupMemberItems(getName(), true).stream()
+                .filter(item -> !item.isGroup()).collect(Collectors.toSet());
+        if (members.isEmpty()) {
+            return JRuleItem.super.isStateDifferentFrom(value);
+        }
+        return members.stream().anyMatch(item -> item.isStateDifferentFrom(value));
+    }
+
     default void sendUncheckedCommand(JRuleValue command) {
         JRuleEventHandler.get().sendCommand(getName(), command);
         JRuleEventHandler.get().getGroupMemberItems(getName(), false).forEach(i -> i.sendUncheckedCommand(command));
