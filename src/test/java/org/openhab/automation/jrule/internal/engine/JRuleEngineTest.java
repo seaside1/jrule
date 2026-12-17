@@ -26,8 +26,10 @@ import org.mockito.Mockito;
 import org.openhab.automation.jrule.internal.engine.excutioncontext.JRuleExecutionContext;
 import org.openhab.automation.jrule.internal.engine.excutioncontext.JRuleItemChangeExecutionContext;
 import org.openhab.automation.jrule.internal.engine.excutioncontext.JRulePreconditionContext;
+import org.openhab.core.items.GenericItem;
 import org.openhab.core.items.ItemNotFoundException;
 import org.openhab.core.items.ItemRegistry;
+import org.openhab.core.library.items.DimmerItem;
 import org.openhab.core.library.items.NumberItem;
 import org.openhab.core.library.types.DecimalType;
 import org.openhab.core.library.types.PercentType;
@@ -57,23 +59,44 @@ public class JRuleEngineTest {
     @ParameterizedTest
     @MethodSource("lessThanStates")
     void testMatchLessThanPreCondition(State state, boolean shouldMatch) throws ItemNotFoundException {
-
         NumberItem item = new NumberItem(ITEMNAME);
         item.setState(state);
 
+        JRulePreconditionContext lessThanCondition = new JRulePreconditionContext(ITEMNAME, Optional.of(1d),
+                Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty());
+
+        assertEquals(shouldMatch, matchPrecondition(item, lessThanCondition));
+    }
+
+    private static Stream<Arguments> dimmerGreaterThanStates() {
+        return Stream.of(Arguments.of(PercentType.valueOf("50"), true), Arguments.of(PercentType.valueOf("10"), false),
+                Arguments.of(PercentType.ZERO, false), Arguments.of(PercentType.HUNDRED, true),
+                Arguments.of(UnDefType.UNDEF, false), Arguments.of(UnDefType.NULL, false));
+    }
+
+    @ParameterizedTest
+    @MethodSource("dimmerGreaterThanStates")
+    void testMatchDimmerGreaterThanPreCondition(State state, boolean shouldMatch) throws ItemNotFoundException {
+        DimmerItem item = new DimmerItem(ITEMNAME);
+        item.setState(state);
+
+        JRulePreconditionContext greaterThanCondition = new JRulePreconditionContext(ITEMNAME, Optional.empty(),
+                Optional.empty(), Optional.of(10d), Optional.empty(), Optional.empty(), Optional.empty());
+
+        assertEquals(shouldMatch, matchPrecondition(item, greaterThanCondition));
+    }
+
+    private boolean matchPrecondition(GenericItem item, JRulePreconditionContext condition)
+            throws ItemNotFoundException {
         ItemRegistry itemRegistry = Mockito.mock(ItemRegistry.class);
         when(itemRegistry.getItem(ITEMNAME)).thenReturn(item);
 
         JRuleEngine engine = JRuleEngine.get();
         engine.setItemRegistry(itemRegistry);
 
-        JRulePreconditionContext lessThanCondition = new JRulePreconditionContext(ITEMNAME, Optional.of(1d),
-                Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty());
-
         JRuleExecutionContext ex = new JRuleItemChangeExecutionContext("uid", "logname", null, null, ITEMNAME, null,
-                Optional.empty(), Optional.empty(), List.of(lessThanCondition), Optional.empty(), Optional.empty(),
-                null, null);
+                Optional.empty(), Optional.empty(), List.of(condition), Optional.empty(), Optional.empty(), null, null);
 
-        assertEquals(shouldMatch, engine.matchPrecondition(ex));
+        return engine.matchPrecondition(ex);
     }
 }
