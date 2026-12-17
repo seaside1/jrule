@@ -1282,9 +1282,9 @@ import org.openhab.automation.jrule.things.JRuleThingStatus;
 
 public class MyOpenhabNotification extends JRule {
     @JRuleName("Send Push-Notification over MyOpenhab")
-    @JRuleWhenThingTrigger(from = JRuleThingStatus.ONLINE)
+    @JRuleWhenThingTrigger(to = JRuleThingStatus.ONLINE)
     public void notifyAboutOnlineThing(JRuleEvent event) {
-        notificationSendExtendedBroadcastNotification("a thing went online", "lightbulb", "thingOnlineNotification");
+        notificationSendExtendedBroadcastNotification("a thing went online", "lightbulb", "info");
     }
 }
 ```
