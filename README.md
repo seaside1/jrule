@@ -116,7 +116,7 @@ import static org.openhab.automation.jrule.generated.items.JRuleItemNames.MyTest
 
 public class MySwitchRule extends JRule {
     @JRuleName("MySwitchRule")
-    @JRuleWhenItemChange(item = MyTestSwitch, from = OFF, to = ON)
+    @JRuleWhenItemChange(item = MyTestSwitch, from = "OFF", to = "ON")
     public void execOffToOnRule() {
         logInfo("||||| --> Hello World!");
     }
