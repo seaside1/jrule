@@ -21,6 +21,7 @@ import static org.mockito.Mockito.verify;
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
+import org.openhab.automation.jrule.internal.handler.JRuleTimerHandler;
 import org.openhab.automation.jrule.internal.rules.JRuleAbstractTest;
 import org.openhab.automation.jrule.items.JRuleItemRegistry;
 import org.openhab.core.events.Event;
@@ -72,6 +73,30 @@ public class JRuleTimerTest extends JRuleAbstractTest {
         Thread.sleep(1500); // Wait for timer inside rule to execute
         assertTrue(eventPublisher.hasCommandEvent(JRuleTimerTestRules.TARGET_ITEM, "command"));
         assertTrue(eventPublisher.countCommandEvent(JRuleTimerTestRules.TARGET_ITEM, "timedCommand") >= 2);
+    }
+
+    @Test
+    public void testRescheduledTimerStaysRegisteredAndCanBeCancelled()
+            throws ItemNotFoundException, InterruptedException {
+        JRuleTimerTestRules rule = initRule(JRuleTimerTestRules.class);
+        registerItem(new StringItem(JRuleTimerTestRules.TARGET_ITEM), UnDefType.UNDEF);
+        registerItem(new StringItem(JRuleTimerTestRules.TRIGGER_ITEM), UnDefType.UNDEF);
+
+        JRuleItemRegistry.get(JRuleTimerTestRules.TARGET_ITEM, TargetItem.class);
+        fireEvents(false, List.of(itemChangeEvent(JRuleTimerTestRules.TRIGGER_ITEM, "nothing", "reschedule-endless")));
+        verify(rule, times(1)).testRescheduleTimerEndlessly();
+        Thread.sleep(1000); // the timer has fired and rescheduled itself a few times
+        assertTrue(eventPublisher.countCommandEvent(JRuleTimerTestRules.TARGET_ITEM, "rescheduled") >= 2);
+        assertTrue(JRuleTimerHandler.get().isTimerRunning(JRuleTimerTestRules.RESCHEDULING_TIMER),
+                "rescheduled timer must still be registered");
+
+        assertTrue(JRuleTimerHandler.get().cancelTimer(JRuleTimerTestRules.RESCHEDULING_TIMER));
+        Thread.sleep(400); // let a callback that was already running finish
+        long count = eventPublisher.countCommandEvent(JRuleTimerTestRules.TARGET_ITEM, "rescheduled");
+        Thread.sleep(1000);
+        assertEquals(count, eventPublisher.countCommandEvent(JRuleTimerTestRules.TARGET_ITEM, "rescheduled"),
+                "cancelled timer must not fire again");
+        assertFalse(JRuleTimerHandler.get().isTimerRunning(JRuleTimerTestRules.RESCHEDULING_TIMER));
     }
 
     @Test

@@ -184,7 +184,9 @@ public class JRuleTimerHandler {
             MDC.remove(JRuleEngine.MDC_KEY_TIMER);
             logger.debug("Removing thread local after rule completion");
             if (timer.isDone()) {
-                removeTimer(timer.name);
+                // Remove only this instance: the callback may have registered a successor under the same name
+                // (e.g. via rescheduleTimer), which must stay registered so it can be found and cancelled
+                timers.remove(timer);
             }
             JRule.JRULE_EXECUTION_CONTEXT.remove();
         }
