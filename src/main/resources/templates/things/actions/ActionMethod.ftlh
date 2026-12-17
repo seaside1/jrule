@@ -1,7 +1,7 @@
     /**
      * ${action.id}: ${method.name}
      <#list method.args as arg>
-     * @${arg.name}: ${arg.name} of ${arg.type}
+     * @param ${arg.name} ${arg.label} (${arg.type})
      </#list>
      <#if method.hasReturnType == true>* @return ${method.returnType}</#if>
      */

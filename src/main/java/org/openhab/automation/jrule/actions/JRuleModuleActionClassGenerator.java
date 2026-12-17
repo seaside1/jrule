@@ -23,6 +23,7 @@ import org.openhab.automation.jrule.internal.JRuleConfig;
 import org.openhab.automation.jrule.internal.JRuleConstants;
 import org.openhab.automation.jrule.internal.JRuleLog;
 import org.openhab.automation.jrule.internal.generator.JRuleAbstractClassGenerator;
+import org.openhab.automation.jrule.internal.generator.JRuleJavaIdentifier;
 import org.openhab.core.automation.type.ActionType;
 import org.openhab.core.automation.type.ModuleTypeRegistry;
 import org.openhab.core.config.core.ConfigDescriptionParameter;
@@ -105,9 +106,12 @@ public class JRuleModuleActionClassGenerator extends JRuleAbstractClassGenerator
         List<Map<String, Object>> args = new ArrayList<>();
         actionModel.put("args", args);
 
+        // "context" is the local variable in the generated method
+        Set<String> usedParameterNames = new HashSet<>(Set.of("context"));
         actionType.getConfigurationDescriptions().forEach(config -> {
             Map<String, Object> configMap = new HashMap<>();
             configMap.put("name", config.getName());
+            configMap.put("varName", JRuleJavaIdentifier.toIdentifier(config.getName(), usedParameterNames));
             configMap.put("type", toJavaType(config.getType()));
             configMap.put("default", config.getDefault());
             configMap.put("label", StringUtils.trimToEmpty(config.getLabel()));
