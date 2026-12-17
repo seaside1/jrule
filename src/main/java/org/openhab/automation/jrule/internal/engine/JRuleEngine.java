@@ -19,6 +19,7 @@ import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
 import java.time.Duration;
 import java.util.Arrays;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -32,6 +33,7 @@ import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.BiConsumer;
 import java.util.function.Function;
 import java.util.function.Predicate;
+import java.util.stream.Collectors;
 
 import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.exception.ExceptionUtils;
@@ -121,10 +123,33 @@ public class JRuleEngine implements PropertyChangeListener {
     public void add(JRule jRule, boolean enableRule) {
         logDebug("Adding rule: {}, enabled: {}", jRule, enableRule);
         ruleLoadingStatistics.addRuleClass();
-        Arrays.stream(jRule.getClass().getMethods()).filter(method -> !method.getName().startsWith("lambda$"))
-                .filter(method -> method.isAnnotationPresent(JRuleName.class)
-                        && JRule.class.isAssignableFrom(method.getDeclaringClass()))
-                .forEach(method -> this.add(method, jRule, enableRule));
+        findRuleMethods(jRule.getClass()).forEach(method -> this.add(method, jRule, enableRule));
+    }
+
+    /**
+     * Find all rule methods (annotated with {@link JRuleName}) declared in the given rule class or any of its
+     * superclasses below {@link JRule}. Method annotations are not inherited in Java, so if a subclass overrides a
+     * method only the annotations on the overriding method count: overriding a rule method without
+     * {@link JRuleName} removes that rule from the subclass.
+     */
+    static List<Method> findRuleMethods(Class<?> ruleClass) {
+        Map<String, Method> mostSpecific = new LinkedHashMap<>();
+        for (Class<?> current = ruleClass; current != null && JRule.class.isAssignableFrom(current)
+                && current != JRule.class; current = current.getSuperclass()) {
+            for (Method method : current.getDeclaredMethods()) {
+                if (method.isSynthetic() || method.isBridge() || Modifier.isStatic(method.getModifiers())
+                        || method.getName().startsWith("lambda$")) {
+                    continue;
+                }
+                // Private methods are not overridden, so they must not hide a superclass method of the same signature
+                String key = Modifier.isPrivate(method.getModifiers())
+                        ? current.getName() + "#" + method.getName() + Arrays.toString(method.getParameterTypes())
+                        : method.getName() + Arrays.toString(method.getParameterTypes());
+                mostSpecific.putIfAbsent(key, method);
+            }
+        }
+        return mostSpecific.values().stream().filter(method -> method.isAnnotationPresent(JRuleName.class))
+                .collect(Collectors.toList());
     }
 
     public void addDynamicWhenReceivedCommand(Method method, JRule jRule, String ruleName, List<String> items) {
@@ -144,6 +169,13 @@ public class JRuleEngine implements PropertyChangeListener {
         boolean isPublic = (method.getModifiers() & Modifier.PUBLIC) != 0;
         if (!isPublic) {
             logWarn("Skipping non-public method {} on class {}", method.getName(), jRule.getClass().getName());
+            return;
+        }
+        // A public rule method declared in a non-public (e.g. package-private abstract) superclass cannot be invoked
+        // reflectively from the engine without making it accessible
+        if (!Modifier.isPublic(method.getDeclaringClass().getModifiers()) && !method.trySetAccessible()) {
+            logWarn("Skipping method {} on class {}: declared in non-public class {} and cannot be made accessible",
+                    method.getName(), jRule.getClass().getName(), method.getDeclaringClass().getName());
             return;
         }
         // Check if method has none or a single parameter

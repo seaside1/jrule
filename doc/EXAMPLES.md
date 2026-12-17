@@ -1290,37 +1290,62 @@ public class MyOpenhabNotification extends JRule {
 
 ### Example 48 - Rule inheritance
 
-Use case: Define reusable abstract rule classes for re-use across multiple installations/rule sets.
+Use case: Define reusable abstract rule classes and share them across multiple installations/rule sets.
 
+Rule methods declared in a superclass are registered for every concrete subclass, each with its own rule UID, so the
+same base class can be extended several times. Method annotations are not inherited in Java: if a subclass overrides a
+rule method, only the annotations on the overriding method apply. Override without `@JRuleName` to remove an inherited
+rule from a subclass, or with new trigger annotations to change when it runs.
 
 ```java
 package org.openhab.automation.jrule.rules.user;
 
-import org.openhab.automation.jrule.internal.engine.JRuleEngine;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
+
 import org.openhab.automation.jrule.rules.JRule;
+import org.openhab.automation.jrule.rules.JRuleName;
+import org.openhab.automation.jrule.rules.JRuleWhenThingTrigger;
+import org.openhab.automation.jrule.rules.event.JRuleThingEvent;
+import org.openhab.automation.jrule.things.JRuleThingStatus;
 
 public abstract class AbstractThingMonitoringRule extends JRule {
 
-    private final Set<String> ignoredThings = Collections.synchronizedSet(new HashSet<>());
+    private final Set<String> ignoredThings = ConcurrentHashMap.newKeySet();
 
-    @JRuleName("Device monitoring - Track and schedule restart if thing goes offline")
-    @JRuleWhenThingTrigger(thing = "*", from = JRuleThingStatus.ONLINE)
-    @JRuleWhenThingTrigger(thing = "*", to = JRuleThingStatus.ONLINE)
-    public synchronized void startTrackingNonOnlineThing(JRuleThingEvent thingEvent) {
-        if(!ignoredThings.contains(thingEvent.getThingUID())) {
-            // ... do something about it
+    protected void addIgnoredThing(String thingUID) {
+        ignoredThings.add(thingUID);
+    }
+
+    @JRuleName("Device monitoring - Log things going offline")
+    @JRuleWhenThingTrigger(from = JRuleThingStatus.ONLINE)
+    public void thingWentOffline(JRuleThingEvent thingEvent) {
+        if (!ignoredThings.contains(thingEvent.getThing())) {
+            logWarn("Thing {} went offline: {}", thingEvent.getThing(), thingEvent.getStatus());
         }
     }
 }
+```
 
-// Concrete class for Site 1 (separate file)
+```java
+package org.openhab.automation.jrule.rules.user;
+
+import org.openhab.automation.jrule.generated.things.JRuleThings;
+
+// Concrete class for site 1 (separate file)
 public class Site1ThingMonitoring extends AbstractThingMonitoringRule {
     public Site1ThingMonitoring() {
         addIgnoredThing(JRuleThings.my_tv_that_is_offline_when_switched_off.getThingUID());
     }
 }
+```
 
-// Concrete class for Site 2 (separate file)
+```java
+package org.openhab.automation.jrule.rules.user;
+
+import org.openhab.automation.jrule.generated.things.JRuleThings;
+
+// Concrete class for site 2 (separate file)
 public class Site2ThingMonitoring extends AbstractThingMonitoringRule {
     public Site2ThingMonitoring() {
         addIgnoredThing(JRuleThings.beacon_that_goes_offline_when_not_used.getThingUID());
