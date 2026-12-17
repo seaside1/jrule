@@ -82,6 +82,28 @@ class JRuleDimmerItemTest extends JRuleItemTestBase {
         verifyEventTypes(testInfo, 3, 0);
     }
 
+    @Test
+    public void testSendCommandIfDifferent(TestInfo testInfo) {
+        JRuleDimmerItem item = (JRuleDimmerItem) getJRuleItem();
+        item.sendCommandIfDifferent(50); // state is NULL: sent
+        item.sendCommandIfDifferent(50); // already 50%: skipped
+        item.sendCommandIfDifferent(new JRulePercentValue(50)); // already 50%: skipped
+        item.sendCommandIfDifferent(JRuleOnOffValue.ON); // 50% is ON: skipped
+        item.sendCommandIfDifferent(70); // sent
+        Assertions.assertEquals(70, item.getStateAsPercent().intValue());
+        verifyEventTypes(testInfo, 0, 2);
+    }
+
+    @Test
+    public void testPostUpdateIfDifferent(TestInfo testInfo) {
+        JRuleDimmerItem item = (JRuleDimmerItem) getJRuleItem();
+        item.postUpdateIfDifferent(new JRulePercentValue(50)); // state is NULL: sent
+        item.postUpdateIfDifferent(50); // already 50%: skipped
+        item.postUpdateIfDifferent(70); // sent
+        Assertions.assertEquals(70, item.getStateAsPercent().intValue());
+        verifyEventTypes(testInfo, 2, 0);
+    }
+
     @Override
     protected JRuleItem getJRuleItem() {
         return new JRuleInternalDimmerItem(ITEM_NAME, "Label", "Type", "Id", mock, List.of("Lighting", "Inside"));

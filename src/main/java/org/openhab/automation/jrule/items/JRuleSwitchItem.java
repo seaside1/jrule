@@ -20,7 +20,6 @@ import org.openhab.automation.jrule.internal.JRuleUtil;
 import org.openhab.automation.jrule.internal.handler.JRuleEventHandler;
 import org.openhab.automation.jrule.internal.items.JRuleInternalSwitchItem;
 import org.openhab.automation.jrule.rules.value.JRuleOnOffValue;
-import org.openhab.automation.jrule.rules.value.JRuleValue;
 
 /**
  * The {@link JRuleSwitchItem} JRule Item
@@ -54,7 +53,7 @@ public interface JRuleSwitchItem extends JRuleItem {
      * @param command command to send.
      */
     default void sendCommandIfDifferent(@NonNull JRuleOnOffValue command) {
-        if (!command.equals(getState())) {
+        if (isStateDifferentFrom(command)) {
             sendUncheckedCommand(command);
         }
     }
@@ -74,7 +73,7 @@ public interface JRuleSwitchItem extends JRuleItem {
      * @param state update to send
      */
     default void postUpdateIfDifferent(@NonNull JRuleOnOffValue state) {
-        if (!state.equals(getState())) {
+        if (isStateDifferentFrom(state)) {
             postUncheckedUpdate(state);
         }
     }
@@ -94,8 +93,7 @@ public interface JRuleSwitchItem extends JRuleItem {
      * @param command command to send.
      */
     default void sendCommandIfDifferent(boolean command) {
-        JRuleValue newValue = JRuleOnOffValue.valueOf(command);
-        sendCommandIfDifferent((JRuleOnOffValue) newValue);
+        sendCommandIfDifferent((JRuleOnOffValue) JRuleOnOffValue.valueOf(command));
     }
 
     /**
@@ -113,8 +111,7 @@ public interface JRuleSwitchItem extends JRuleItem {
      * @param state update to send
      */
     default void postUpdateIfDifferent(boolean state) {
-        JRuleValue newValue = JRuleOnOffValue.valueOf(state);
-        postUpdateIfDifferent((JRuleOnOffValue) newValue);
+        postUpdateIfDifferent((JRuleOnOffValue) JRuleOnOffValue.valueOf(state));
     }
 
     default JRuleOnOffValue getStateAsOnOff() {

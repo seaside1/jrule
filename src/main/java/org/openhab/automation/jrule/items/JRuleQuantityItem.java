@@ -51,7 +51,7 @@ public interface JRuleQuantityItem extends JRuleNumberItem {
      * @param command command to send
      */
     default void sendCommandIfDifferent(@NonNull JRuleQuantityValue command) {
-        if (!command.equals(getState())) {
+        if (isStateDifferentFrom(command)) {
             sendUncheckedCommand(command);
         }
     }
@@ -71,7 +71,7 @@ public interface JRuleQuantityItem extends JRuleNumberItem {
      * @param state state to send.
      */
     default void postUpdateIfDifferent(@NonNull JRuleQuantityValue state) {
-        if (!state.equals(getState())) {
+        if (isStateDifferentFrom(state)) {
             postUncheckedUpdate(state);
         }
     }
@@ -166,37 +166,12 @@ public interface JRuleQuantityItem extends JRuleNumberItem {
     }
 
     /**
-     * Sends a number command without any unit only if current state is different
-     *
-     * @param command as number via JRuleDecimalValue will be sent.
-     */
-    default void sendCommandIfDifferent(double command) {
-        if (getState() == null
-                || (getState() != null && Math.abs(getStateAsDecimal().doubleValue() - command) > 0.0001)) {
-            sendUncheckedCommand(new JRuleDecimalValue(command));
-        }
-    }
-
-    /**
      * Sends a number command without any unit.
      *
      * @param state as number via JRuleDecimalValue will be sent.
      */
     default void postUpdate(double state) {
         postUncheckedUpdate(new JRuleDecimalValue(state));
-    }
-
-    /**
-     * Update state without any unit only if current state is different
-     *
-     * @param command as number via JRuleDecimalValue will be sent.
-     */
-    @Override
-    default void postUpdateIfDifferent(double command) {
-        if (getState() == null
-                || (getState() != null && Math.abs(getStateAsDecimal().doubleValue() - command) > 0.0001)) {
-            postUncheckedUpdate(new JRuleDecimalValue(command));
-        }
     }
 
     /**
@@ -209,38 +184,12 @@ public interface JRuleQuantityItem extends JRuleNumberItem {
     }
 
     /**
-     * Sends a number command without any unit only if current state is different
-     *
-     * @param command as number via JRuleDecimalValue will be sent.
-     */
-    @Override
-    default void sendCommandIfDifferent(int command) {
-        if (getState() == null
-                || (getState() != null && Math.abs(getStateAsDecimal().doubleValue() - command) > 0.0001)) {
-            sendUncheckedCommand(new JRuleDecimalValue(command));
-        }
-    }
-
-    /**
      * Sends a number command without any unit.
      *
      * @param state as number via JRuleDecimalValue will be sent.
      */
     default void postUpdate(int state) {
         postUncheckedUpdate(new JRuleDecimalValue(state));
-    }
-
-    /**
-     * Sends a number command without any unit.
-     *
-     * @param state as number via JRuleDecimalValue will be sent.
-     */
-    @Override
-    default void postUpdateIfDifferent(int state) {
-        if (getState() == null
-                || (getState() != null && Math.abs(getStateAsDecimal().doubleValue() - state) > 0.0001)) {
-            postUncheckedUpdate(new JRuleDecimalValue(state));
-        }
     }
 
     default JRuleDecimalValue getStateAsDecimal() {

@@ -69,6 +69,29 @@ class JRuleQuantityItemTest extends JRuleItemTestBase {
         verifyEventTypes(testInfo, 2, 0);
     }
 
+    @Test
+    public void testSendCommandIfDifferent(TestInfo testInfo) {
+        JRuleQuantityItem item = (JRuleQuantityItem) getJRuleItem();
+        item.sendCommandIfDifferent(17, "V"); // state is NULL: sent
+        item.sendCommandIfDifferent(new JRuleQuantityValue("17000 mV")); // same value in other unit: skipped
+        item.sendCommandIfDifferent(17); // same value in the unit of the state: skipped
+        item.sendCommandIfDifferent(17.0, "V"); // same value: skipped
+        item.sendCommandIfDifferent(18, "V"); // sent
+        Assertions.assertEquals(18, item.getStateAsQuantity().intValue());
+        verifyEventTypes(testInfo, 0, 2);
+    }
+
+    @Test
+    public void testPostUpdateIfDifferent(TestInfo testInfo) {
+        JRuleQuantityItem item = (JRuleQuantityItem) getJRuleItem();
+        item.postUpdateIfDifferent(17, "V"); // state is NULL: sent
+        item.postUpdateIfDifferent(new JRuleQuantityValue("17000 mV")); // same value in other unit: skipped
+        item.postUpdateIfDifferent(17.0); // same value in the unit of the state: skipped
+        item.postUpdateIfDifferent(18, "V"); // sent
+        Assertions.assertEquals(18, item.getStateAsQuantity().intValue());
+        verifyEventTypes(testInfo, 2, 0);
+    }
+
     @Override
     protected JRuleItem getJRuleItem() {
         return new JRuleInternalQuantityItem(ITEM_NAME, "Label", "Type", "Id", mock, List.of("Lighting", "Inside"));

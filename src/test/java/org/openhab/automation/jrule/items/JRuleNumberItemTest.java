@@ -63,6 +63,28 @@ class JRuleNumberItemTest extends JRuleItemTestBase {
         verifyEventTypes(testInfo, 2, 0);
     }
 
+    @Test
+    public void testSendCommandIfDifferent(TestInfo testInfo) {
+        JRuleNumberItem item = (JRuleNumberItem) getJRuleItem();
+        item.sendCommandIfDifferent(17); // state is NULL: sent
+        item.sendCommandIfDifferent(17.0); // same value: skipped
+        item.sendCommandIfDifferent(17.00001); // within tolerance: skipped
+        item.sendCommandIfDifferent(new JRuleDecimalValue("17.000")); // same value, other scale: skipped
+        item.sendCommandIfDifferent(18.5); // sent
+        Assertions.assertEquals(18.5, item.getStateAsDecimal().doubleValue());
+        verifyEventTypes(testInfo, 0, 2);
+    }
+
+    @Test
+    public void testPostUpdateIfDifferent(TestInfo testInfo) {
+        JRuleNumberItem item = (JRuleNumberItem) getJRuleItem();
+        item.postUpdateIfDifferent(new JRuleDecimalValue(17)); // state is NULL: sent
+        item.postUpdateIfDifferent(17); // same value: skipped
+        item.postUpdateIfDifferent(18.5); // sent
+        Assertions.assertEquals(18.5, item.getStateAsDecimal().doubleValue());
+        verifyEventTypes(testInfo, 2, 0);
+    }
+
     @Override
     protected JRuleItem getJRuleItem() {
         return new JRuleInternalNumberItem(ITEM_NAME, "Label", "Type", "Id", mock, List.of("Lighting", "Inside"));

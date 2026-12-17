@@ -65,6 +65,28 @@ class JRuleSwitchItemTest extends JRuleItemTestBase {
         verifyEventTypes(testInfo, 2, 0);
     }
 
+    @Test
+    public void testSendCommandIfDifferent(TestInfo testInfo) {
+        JRuleSwitchItem item = (JRuleSwitchItem) getJRuleItem();
+        item.sendCommandIfDifferent(true); // state is NULL: sent
+        item.sendCommandIfDifferent(JRuleOnOffValue.ON); // already ON: skipped
+        item.sendCommandIfDifferent(true); // already ON: skipped
+        item.sendCommandIfDifferent(false); // sent
+        Assertions.assertEquals(JRuleOnOffValue.OFF, item.getStateAs(JRuleOnOffValue.class));
+        verifyEventTypes(testInfo, 0, 2);
+    }
+
+    @Test
+    public void testPostUpdateIfDifferent(TestInfo testInfo) {
+        JRuleSwitchItem item = (JRuleSwitchItem) getJRuleItem();
+        item.postUpdateIfDifferent(JRuleOnOffValue.ON); // state is NULL: sent
+        item.postUpdateIfDifferent(true); // already ON: skipped
+        item.postUpdateIfDifferent(JRuleOnOffValue.OFF); // sent
+        item.postUpdateIfDifferent(false); // already OFF: skipped
+        Assertions.assertEquals(JRuleOnOffValue.OFF, item.getStateAs(JRuleOnOffValue.class));
+        verifyEventTypes(testInfo, 2, 0);
+    }
+
     @Override
     protected JRuleItem getJRuleItem() {
         return new JRuleInternalSwitchItem(ITEM_NAME, "Label", "Type", "Id", mock, List.of("Lighting", "Inside"));

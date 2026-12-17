@@ -53,7 +53,7 @@ public interface JRuleDimmerItem extends JRuleSwitchItem {
      * @param command command to send.
      */
     default void sendCommandIfDifferent(JRulePercentValue command) {
-        if (!command.equals(getState())) {
+        if (isStateDifferentFrom(command)) {
             sendUncheckedCommand(command);
         }
     }
@@ -73,7 +73,7 @@ public interface JRuleDimmerItem extends JRuleSwitchItem {
      * @param state update to send
      */
     default void postUpdateIfDifferent(JRulePercentValue state) {
-        if (!state.equals(getState())) {
+        if (isStateDifferentFrom(state)) {
             postUncheckedUpdate(state);
         }
     }
@@ -81,12 +81,17 @@ public interface JRuleDimmerItem extends JRuleSwitchItem {
     /**
      * Sends a command in percent.
      * 
-     * @param command in percent via JRulePercentValue will be send.
+     * @param command in percent via JRulePercentValue will be sent.
      */
     default void sendCommand(int command) {
         sendUncheckedCommand(new JRulePercentValue(command));
     }
 
+    /**
+     * Sends a command in percent only if current state is different
+     *
+     * @param command command in percent
+     */
     default void sendCommandIfDifferent(int command) {
         sendCommandIfDifferent(new JRulePercentValue(command));
     }
@@ -112,12 +117,17 @@ public interface JRuleDimmerItem extends JRuleSwitchItem {
     /**
      * Sends an update in percent.
      * 
-     * @param state update in percent via JRulePercentValue will be send.
+     * @param state update in percent via JRulePercentValue will be sent.
      */
     default void postUpdate(int state) {
         postUncheckedUpdate(new JRulePercentValue(state));
     }
 
+    /**
+     * Sends an update in percent only if current state is different
+     *
+     * @param state update in percent
+     */
     default void postUpdateIfDifferent(int state) {
         postUpdateIfDifferent(new JRulePercentValue(state));
     }

@@ -49,7 +49,7 @@ public interface JRuleStringItem extends JRuleItem {
      * @param command command to send.
      */
     default void sendCommandIfDifferent(@NonNull JRuleStringValue command) {
-        if (!command.equals(getState())) {
+        if (isStateDifferentFrom(command)) {
             sendUncheckedCommand(command);
         }
     }
@@ -69,7 +69,7 @@ public interface JRuleStringItem extends JRuleItem {
      * @param state update to send
      */
     default void postUpdateIfDifferent(@NonNull JRuleStringValue state) {
-        if (!state.equals(getState())) {
+        if (isStateDifferentFrom(state)) {
             postUncheckedUpdate(state);
         }
     }

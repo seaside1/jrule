@@ -45,12 +45,12 @@ public interface JRuleColorItem extends JRuleDimmerItem {
     }
 
     /**
-     * Sends a string command only if current state is different
+     * Sends a hsb command only if current state is different
      *
      * @param command command to send.
      */
     default void sendCommandIfDifferent(@NonNull JRuleHsbValue command) {
-        if (!command.equals(getState())) {
+        if (isStateDifferentFrom(command)) {
             sendUncheckedCommand(command);
         }
     }
@@ -62,6 +62,17 @@ public interface JRuleColorItem extends JRuleDimmerItem {
      */
     default void postUpdate(JRuleHsbValue state) {
         postUncheckedUpdate(state);
+    }
+
+    /**
+     * Sends a hsb update only if current state is different
+     *
+     * @param state update to send
+     */
+    default void postUpdateIfDifferent(@NonNull JRuleHsbValue state) {
+        if (isStateDifferentFrom(state)) {
+            postUncheckedUpdate(state);
+        }
     }
 
     default JRuleHsbValue getStateAsHsb() {
