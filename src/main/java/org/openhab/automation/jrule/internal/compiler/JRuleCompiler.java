@@ -97,24 +97,20 @@ public class JRuleCompiler {
                     while (jarEntries.hasMoreElements()) {
                         JarEntry jarEntry = jarEntries.nextElement();
                         final String jarEntryName = jarEntry.getName() == null ? "" : jarEntry.getName();
-                        try {
-                            final int lastIndexOfSlash = jarEntryName.lastIndexOf(FRONT_SLASH) + 1;
-                            String className = relativePathToFullClassname(jarEntryName);
-                            if (jarEntryName.length() < 1 || jarEntry.isDirectory()
-                                    || !jarEntryName.endsWith(JRuleConstants.CLASS_FILE_TYPE) || lastIndexOfSlash == -1
-                                    || !className.startsWith(onlyInPackage)) {
-                                continue;
-                            }
-
-                            logDebug("Attempting to load class from jar file {}: {}", jarItem.getAbsolutePath(),
-                                    jarEntryName);
-                            loadClass(classLoader, className, createInstance);
-                        } catch (Exception | Error e) {
-                            logError(e, "Error loading class from jar file {}: {}", jarItem.getAbsolutePath(),
-                                    jarEntryName);
+                        final int lastIndexOfSlash = jarEntryName.lastIndexOf(FRONT_SLASH) + 1;
+                        final String className = relativePathToFullClassname(jarEntryName);
+                        if (jarEntryName.length() < 1 || jarEntry.isDirectory()
+                                || !jarEntryName.endsWith(JRuleConstants.CLASS_FILE_TYPE) || lastIndexOfSlash == -1
+                                || !className.startsWith(onlyInPackage)) {
+                            continue;
                         }
+
+                        logDebug("Attempting to load class from jar file {}: {}", jarItem.getAbsolutePath(),
+                                jarEntryName);
+                        // loadClass handles its own failures, so one bad class does not stop the loop
+                        loadClass(classLoader, className, createInstance);
                     }
-                } catch (Exception | Error e) {
+                } catch (Exception e) {
                     logError(e, "Error loading classes from jarfile {}", jarItem.getAbsolutePath());
                 }
                 // Best effort
@@ -142,7 +138,7 @@ public class JRuleCompiler {
         } catch (ClassNotFoundException e) {
             logDebug("Failed to load class {}: {}", className, e);
             return;
-        } catch (Exception | Error e) {
+        } catch (Exception | LinkageError e) {
             logError(e, "Failed to load class {}", className);
             return;
         }
@@ -156,7 +152,7 @@ public class JRuleCompiler {
                 try {
                     final Object obj = loadedClass.getDeclaredConstructor().newInstance();
                     logDebug("Created instance: {} obj: {}", className, obj);
-                } catch (Exception | Error x) {
+                } catch (Exception | LinkageError x) {
                     logError(x, "Could not create instance using default constructor: {}", className);
                 }
             }
