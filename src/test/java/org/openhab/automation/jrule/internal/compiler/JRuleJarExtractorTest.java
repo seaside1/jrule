@@ -21,8 +21,13 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.net.URL;
 import java.net.URLClassLoader;
+import java.net.URLConnection;
+import java.net.URLStreamHandler;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.security.CodeSource;
+import java.security.SecureClassLoader;
+import java.security.cert.Certificate;
 import java.util.jar.JarEntry;
 import java.util.jar.JarOutputStream;
 
@@ -102,6 +107,40 @@ public class JRuleJarExtractorTest {
         }
 
         assertArrayEquals(Files.readAllBytes(jar), Files.readAllBytes(target));
+    }
+
+    /**
+     * Like Felix: the code source URL holds the bundle location, but its stream handler does not open that file.
+     */
+    @Test
+    public void testExtractJarWhenCodeSourceHandlerCannotBeRead() throws Exception {
+        Path jar = Files.createDirectories(tempDir.resolve("Program Files").resolve("addons")).resolve("bundle.jar");
+        Files.write(jar, new byte[] { 4, 5, 6 });
+        URLStreamHandler frameworkHandler = new URLStreamHandler() {
+            @Override
+            protected URLConnection openConnection(URL u) throws IOException {
+                throw new IOException("framework handler can not be used");
+            }
+        };
+        @SuppressWarnings("deprecation")
+        URL bundleLocation = new URL(null, "file:" + jar.toAbsolutePath(), frameworkHandler);
+
+        String className = Sample.class.getName();
+        byte[] classBytes;
+        try (InputStream in = Sample.class.getResourceAsStream("/" + className.replace('.', '/') + ".class")) {
+            classBytes = in.readAllBytes();
+        }
+        Class<?> bundleClass = new SecureClassLoader(ClassLoader.getPlatformClassLoader()) {
+            Class<?> define() {
+                return defineClass(className, classBytes, 0, classBytes.length,
+                        new CodeSource(bundleLocation, (Certificate[]) null));
+            }
+        }.define();
+        Path target = tempDir.resolve("out dir").resolve("bundle.jar");
+
+        extractor.extractJar(bundleClass, target.toString());
+
+        assertArrayEquals(new byte[] { 4, 5, 6 }, Files.readAllBytes(target));
     }
 
     @Test

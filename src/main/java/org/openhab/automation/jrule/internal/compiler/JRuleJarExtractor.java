@@ -17,6 +17,7 @@ import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.net.MalformedURLException;
 import java.net.URL;
 import java.security.CodeSource;
 
@@ -54,12 +55,27 @@ public class JRuleJarExtractor {
     }
 
     /**
-     * The code source location is used as it is. Converting it with toURI() fails for locations that are not valid
-     * URIs, such as Windows paths with spaces or backslashes (issue #207).
+     * Returns the location the class was loaded from, as a URL that opens the original file.
+     * <p>
+     * In Felix the code source URL carries the bundle location (file:..., mvn:...) but uses a stream handler of the
+     * framework that cannot be read as a plain file, so the URL is parsed again from its string form, which picks
+     * the default handler for its protocol. This is not done through toURI(): that throws for locations that are not
+     * valid URIs, such as Windows paths with spaces or backslashes (issue #207).
      */
     private static URL getCodeLocation(Class<?> clazz) {
         CodeSource codeSource = clazz.getProtectionDomain().getCodeSource();
-        return codeSource == null ? null : codeSource.getLocation();
+        URL location = codeSource == null ? null : codeSource.getLocation();
+        if (location == null) {
+            return null;
+        }
+        try {
+            @SuppressWarnings("deprecation")
+            URL reparsed = new URL(location.toExternalForm());
+            return reparsed;
+        } catch (MalformedURLException e) {
+            JRuleLog.warn(logger, LOG_NAME_JAR, "Cannot parse code source location: {}: {}", location, e.toString());
+            return null;
+        }
     }
 
     void copyJarToFolder(URL jarUrl, String jarFilePath) {
