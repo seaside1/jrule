@@ -34,6 +34,7 @@ public class JRuleTimerTestRules extends JRule {
 
     public static final String TRIGGER_ITEM = "triggerItem";
     public static final String TARGET_ITEM = "targetItem";
+    public static final String RESCHEDULING_TIMER = "rescheduling-timer";
     public static final String TARGET_ITEM_REPEATING = "repeating";
     public static final String TARGET_ITEM_REPEATING_WITH_NAME = "repeating-with-name";
     public static final String TARGET_ITEM_REPEATING_WITH_NAME_REPLACED = "repeating-with-name-replaced";
@@ -76,6 +77,16 @@ public class JRuleTimerTestRules extends JRule {
         JRuleTimerHandler.JRuleTimer canceledTimer = createTimer(null, Duration.ofSeconds(1),
                 t -> stringItem.sendCommand("canceled timer"));
         canceledTimer.cancel();
+    }
+
+    @JRuleName("Reschedule Timer Endlessly")
+    @JRuleWhenItemChange(item = TRIGGER_ITEM, to = "reschedule-endless")
+    public void testRescheduleTimerEndlessly() {
+        JRuleStringItem stringItem = JRuleStringItem.forName(TARGET_ITEM);
+        createTimer(RESCHEDULING_TIMER, Duration.ofMillis(300), t -> {
+            stringItem.sendCommand("rescheduled");
+            t.rescheduleTimer(Duration.ofMillis(300));
+        });
     }
 
     @JRuleName("Reschedule Timer")
