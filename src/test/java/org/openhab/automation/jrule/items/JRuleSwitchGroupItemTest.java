@@ -17,8 +17,11 @@ import java.util.List;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestInfo;
+import org.mockito.Mockito;
 import org.openhab.automation.jrule.internal.items.JRuleInternalSwitchGroupItem;
 import org.openhab.automation.jrule.rules.value.JRuleOnOffValue;
+import org.openhab.core.items.GroupItem;
+import org.openhab.core.items.ItemNotFoundException;
 import org.openhab.core.library.types.OnOffType;
 
 /**
@@ -38,6 +41,21 @@ class JRuleSwitchGroupItemTest extends JRuleSwitchItemTest {
         item.sendCommandIfDifferent(JRuleOnOffValue.ON); // a member differs: sent
         item.sendCommandIfDifferent(JRuleOnOffValue.ON); // all members ON: skipped
         verifyEventTypes(testInfo, 0, 1);
+    }
+
+    @Test
+    public void testStateDifferentWithUntypedSubgroup() throws ItemNotFoundException {
+        // A plain group without base item is not a switch item, it must not break the member comparison
+        GroupItem untypedSubgroup = new GroupItem("UntypedSubgroup");
+        ohGroupItem.addMember(untypedSubgroup);
+        Mockito.when(itemRegistry.getItem("UntypedSubgroup")).thenReturn(untypedSubgroup);
+        JRuleSwitchGroupItem item = (JRuleSwitchGroupItem) getJRuleItem();
+        ohItem.setState(OnOffType.ON);
+        ohItem2.setState(OnOffType.ON);
+        ohItem3.setState(OnOffType.ON);
+        Assertions.assertFalse(item.isStateDifferentFrom(JRuleOnOffValue.ON));
+        ohItem2.setState(OnOffType.OFF);
+        Assertions.assertTrue(item.isStateDifferentFrom(JRuleOnOffValue.ON));
     }
 
     @Override

@@ -30,9 +30,10 @@ import org.openhab.core.library.types.QuantityType;
 public final class JRuleStateComparator {
 
     /**
-     * Numeric values closer than this are considered equal, to avoid resending because of floating point noise
+     * Numeric values whose difference is at most this fraction of their magnitude are considered equal. Only meant to
+     * absorb floating point noise (e.g. from double arithmetic or unit conversion), not real changes.
      */
-    public static final double NUMERIC_TOLERANCE = 0.0001;
+    public static final double RELATIVE_TOLERANCE = 1e-9;
 
     private JRuleStateComparator() {
     }
@@ -63,6 +64,13 @@ public final class JRuleStateComparator {
     }
 
     private static boolean numericDifferent(double current, double value) {
-        return Math.abs(current - value) > NUMERIC_TOLERANCE;
+        if (Double.isNaN(current) || Double.isNaN(value)) {
+            return true;
+        }
+        double difference = Math.abs(current - value);
+        if (difference == 0) {
+            return false;
+        }
+        return difference > RELATIVE_TOLERANCE * Math.max(Math.abs(current), Math.abs(value));
     }
 }

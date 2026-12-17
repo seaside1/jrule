@@ -57,6 +57,7 @@ public abstract class JRuleItemTestBase {
     public static final String METADATA_VOICE_SYSTEM = "voiceSystem";
 
     protected EventPublisher eventPublisher;
+    protected ItemRegistry itemRegistry;
     protected GenericItem ohItem;
     protected GenericItem ohItem2;
     protected GenericItem ohItem3;
@@ -68,7 +69,7 @@ public abstract class JRuleItemTestBase {
     public void init() throws ItemNotFoundException {
         JRuleItemRegistry.clear();
 
-        ItemRegistry itemRegistry = Mockito.mock(ItemRegistry.class);
+        itemRegistry = Mockito.mock(ItemRegistry.class);
         ohItem = getOhItem(ITEM_NAME);
         ohItem2 = getOhItem(ITEM_NAME_2);
         ohGroupItem = new GroupItem(GROUP_NAME, getOhItem(null));

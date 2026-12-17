@@ -68,21 +68,22 @@ class JRuleNumberItemTest extends JRuleItemTestBase {
         JRuleNumberItem item = (JRuleNumberItem) getJRuleItem();
         item.sendCommandIfDifferent(17); // state is NULL: sent
         item.sendCommandIfDifferent(17.0); // same value: skipped
-        item.sendCommandIfDifferent(17.00001); // within tolerance: skipped
         item.sendCommandIfDifferent(new JRuleDecimalValue("17.000")); // same value, other scale: skipped
+        item.sendCommandIfDifferent(17.00001); // small but real change: sent
         item.sendCommandIfDifferent(18.5); // sent
         Assertions.assertEquals(18.5, item.getStateAsDecimal().doubleValue());
-        verifyEventTypes(testInfo, 0, 2);
+        verifyEventTypes(testInfo, 0, 3);
     }
 
     @Test
     public void testPostUpdateIfDifferent(TestInfo testInfo) {
         JRuleNumberItem item = (JRuleNumberItem) getJRuleItem();
-        item.postUpdateIfDifferent(new JRuleDecimalValue(17)); // state is NULL: sent
-        item.postUpdateIfDifferent(17); // same value: skipped
-        item.postUpdateIfDifferent(18.5); // sent
-        Assertions.assertEquals(18.5, item.getStateAsDecimal().doubleValue());
-        verifyEventTypes(testInfo, 2, 0);
+        item.postUpdateIfDifferent(new JRuleDecimalValue("0.3")); // state is NULL: sent
+        item.postUpdateIfDifferent(0.1 + 0.2); // 0.30000000000000004, floating point noise: skipped
+        item.postUpdateIfDifferent(0.00002); // small value, real change: sent
+        item.postUpdateIfDifferent(0.0001); // small value, real change: sent
+        Assertions.assertEquals(0.0001, item.getStateAsDecimal().doubleValue());
+        verifyEventTypes(testInfo, 3, 0);
     }
 
     @Override

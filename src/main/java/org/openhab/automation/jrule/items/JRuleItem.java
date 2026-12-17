@@ -88,8 +88,9 @@ public interface JRuleItem extends JRulePersistence {
     /**
      * Checks whether the current state of this item differs from the given value. The current state is first
      * converted to the type of the value (for example a dimmer at 50% is ON when compared to an on/off value).
-     * Numeric values are compared with a small tolerance, quantities after conversion to the unit of the current
-     * state. A NULL/UNDEF state, or a state that cannot be converted, is always considered different.
+     * Numeric values are compared with a small relative tolerance that only absorbs floating point noise,
+     * quantities after conversion to the unit of the current state. A NULL/UNDEF state, or a state that cannot be
+     * converted, is always considered different.
      *
      * @param value value to compare the current state with
      * @return true if the state differs from the value
