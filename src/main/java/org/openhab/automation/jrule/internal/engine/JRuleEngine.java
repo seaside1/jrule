@@ -73,9 +73,11 @@ import org.openhab.core.items.Item;
 import org.openhab.core.items.ItemNotFoundException;
 import org.openhab.core.items.ItemRegistry;
 import org.openhab.core.items.events.ItemEvent;
+import org.openhab.core.library.types.DecimalType;
 import org.openhab.core.library.types.QuantityType;
 import org.openhab.core.persistence.PersistenceServiceRegistry;
 import org.openhab.core.scheduler.CronScheduler;
+import org.openhab.core.types.State;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.slf4j.MDC;
@@ -279,37 +281,47 @@ public class JRuleEngine implements PropertyChangeListener {
             } catch (ItemNotFoundException e) {
                 throw new JRuleItemNotFoundException("Cannot find item for precondition", e);
             }
-            final String state = item.getState().toString();
-            if (context.getEq().isPresent() && context.getEq().filter(state::equals).isEmpty()) {
-                logDebug("precondition mismatch: {} = {}", state, context.getEq().get());
+
+            final State state = item.getState();
+            final String stateAsString = state.toString();
+
+            if (context.getEq().isPresent() && context.getEq().filter(stateAsString::equals).isEmpty()) {
+                logDebug("precondition mismatch: {} = {}", stateAsString, context.getEq().get());
                 return false;
             }
-            if (context.getNeq().isPresent() && context.getNeq().filter(ref -> !state.equals(ref)).isEmpty()) {
-                logDebug("precondition mismatch: {} != {}", state, context.getNeq().get());
-                return false;
-            }
-            if (context.getLt().isPresent()
-                    && context.getLt().filter(ref -> QuantityType.valueOf(state).doubleValue() < ref).isEmpty()) {
-                logDebug("precondition mismatch: {} < {}", state, context.getLt().get());
-                return false;
-            }
-            if (context.getLte().isPresent()
-                    && context.getLte().filter(ref -> QuantityType.valueOf(state).doubleValue() <= ref).isEmpty()) {
-                logDebug("precondition mismatch: {} <= {}", state, context.getLte().get());
-                return false;
-            }
-            if (context.getGt().isPresent()
-                    && context.getGt().filter(ref -> QuantityType.valueOf(state).doubleValue() > ref).isEmpty()) {
-                logDebug("precondition mismatch: {} > {}", state, context.getGt().get());
-                return false;
-            }
-            if (context.getGte().isPresent()
-                    && context.getGte().filter(ref -> QuantityType.valueOf(state).doubleValue() >= ref).isEmpty()) {
-                logDebug("precondition mismatch: {} >= {}", state, context.getGte().get());
+            if (context.getNeq().isPresent() && context.getNeq().filter(ref -> !stateAsString.equals(ref)).isEmpty()) {
+                logDebug("precondition mismatch: {} != {}", stateAsString, context.getNeq().get());
                 return false;
             }
 
-            logDebug("precondition match: {} matches {}", state, context);
+            // lt/lte/gt/gte only match numeric states (DecimalType incl. PercentType, QuantityType); UNDEF/NULL or
+            // other non-numeric states never match
+            final Double numericState = (state instanceof DecimalType || state instanceof QuantityType)
+                    ? ((Number) state).doubleValue()
+                    : null;
+
+            if (context.getLt().isPresent()
+                    && (numericState == null || context.getLt().filter(ref -> numericState < ref).isEmpty())) {
+                logDebug("precondition mismatch: {} < {}", stateAsString, context.getLt().get());
+                return false;
+            }
+            if (context.getLte().isPresent()
+                    && (numericState == null || context.getLte().filter(ref -> numericState <= ref).isEmpty())) {
+                logDebug("precondition mismatch: {} <= {}", stateAsString, context.getLte().get());
+                return false;
+            }
+            if (context.getGt().isPresent()
+                    && (numericState == null || context.getGt().filter(ref -> numericState > ref).isEmpty())) {
+                logDebug("precondition mismatch: {} > {}", stateAsString, context.getGt().get());
+                return false;
+            }
+            if (context.getGte().isPresent()
+                    && (numericState == null || context.getGte().filter(ref -> numericState >= ref).isEmpty())) {
+                logDebug("precondition mismatch: {} >= {}", stateAsString, context.getGte().get());
+                return false;
+            }
+
+            logDebug("precondition match: {} matches {}", stateAsString, context);
             return true;
         });
     }
