@@ -313,9 +313,12 @@ public class JRuleHandler implements PropertyChangeListener {
         }
 
         // Load rules that refer to the items
+        logInfo("Loading rule classes from directory: {}", config.getRulesRootDirectory());
         compiler.loadClassesFromFolder(loader, new File(config.getRulesRootDirectory()), config.getRulesPackage(),
                 true);
+        logger.debug("Loaded rule classes from directory: {}", config.getRulesRootDirectory());
         compiler.loadClassesFromJar(loader, new File(config.getJarRulesDirectory()), config.getRulesPackage(), true);
+        logger.debug("Finished loading rule classes");
     }
 
     private boolean initializeFolder(String folder) {
@@ -555,6 +558,11 @@ public class JRuleHandler implements PropertyChangeListener {
             } catch (FileNotFoundException e) {
                 return super.loadClass(name);
             } catch (IOException e) {
+                JRuleLog.warn(logger, LOG_NAME_HANDLER,
+                        "Trouble loading class {} from file system, deferring to parent clasloader: {}", name,
+                        e.toString());
+                return super.loadClass(name);
+            } catch (Exception e) {
                 JRuleLog.warn(logger, LOG_NAME_HANDLER,
                         "Trouble loading class {} from file system, deferring to parent clasloader: {}", name,
                         e.toString());
