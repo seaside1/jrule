@@ -6,13 +6,15 @@
   <parent>
     <groupId>org.openhab.addons.bundles</groupId>
     <artifactId>org.openhab.addons.reactor.bundles</artifactId>
-    <version>5.1.0</version>
+    <version>5.3.0-SNAPSHOT</version>
   </parent>
   <artifactId>org.openhab.automation.jrule</artifactId>
-  <version>5.1.0-SNAPSHOT</version>
+  <version>5.3.0-SNAPSHOT</version>
   <name>openHAB Add-ons :: Bundles :: Standalone Java Rules Automation</name>
 
   <properties>
+    <!-- Align the surefire mockito javaagent (configured in the parent reactor) with the mockito version used by this project -->
+    <mockito.version>5.19.0</mockito.version>
     <testcontainers.version>2.0.3</testcontainers.version>
     <bnd.importpackage>com.sun.org.apache.xml.internal.utils.*;resolution:=optional,\
       com.sun.org.apache.xpath.internal.*;resolution:=optional,\
@@ -29,7 +31,8 @@
       jakarta.el.*;resolution:=optional,\
       jakarta.servlet.*;resolution:=optional,\
       javax.el.*;resolution:=optional,\
-      javax.servlet.*;resolution:=optional</bnd.importpackage>
+      javax.servlet.*;resolution:=optional,\
+      javax.swing.*;resolution:=optional</bnd.importpackage>
     <xml.skip>true</xml.skip>
   </properties>
   <dependencies>
@@ -85,6 +88,13 @@
       <groupId>org.mockito</groupId>
       <artifactId>mockito-core</artifactId>
       <version>5.19.0</version>
+      <scope>test</scope>
+    </dependency>
+    <!-- Needed on the test classpath for instrumenting org.openhab.core.io.net.http.HttpUtil -->
+    <dependency>
+      <groupId>org.eclipse.jetty</groupId>
+      <artifactId>jetty-client</artifactId>
+      <version>12.1.14</version>
       <scope>test</scope>
     </dependency>
     <dependency>

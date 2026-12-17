@@ -21,8 +21,8 @@ import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicBoolean;
 
-import org.apache.commons.lang3.StringUtils;
 import org.eclipse.jdt.annotation.Nullable;
+import org.openhab.automation.jrule.internal.JRuleUtil;
 import org.openhab.automation.jrule.internal.engine.excutioncontext.JRuleChannelExecutionContext;
 import org.openhab.automation.jrule.internal.engine.excutioncontext.JRuleItemChangeExecutionContext;
 import org.openhab.automation.jrule.internal.engine.excutioncontext.JRuleItemExecutionContext;
@@ -149,7 +149,7 @@ public class JRuleBuilder {
             uid = UUID.randomUUID().toString();
         }
 
-        if (StringUtils.isEmpty(logName)) {
+        if (JRuleUtil.isEmpty(logName)) {
             logName = ruleName;
         }
 

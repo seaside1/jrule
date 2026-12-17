@@ -49,7 +49,6 @@ public class JRuleEventHandler {
     private static final Map<Class<? extends JRuleValue>, Class<? extends Command>> commandMapping = new HashMap<>();
 
     static {
-        commandMapping.put(JRuleOpenClosedValue.class, OpenClosedType.class);
         commandMapping.put(JRuleStringValue.class, StringType.class);
         commandMapping.put(JRuleUpDownValue.class, UpDownType.class);
         commandMapping.put(JRuleOnOffValue.class, OnOffType.class);

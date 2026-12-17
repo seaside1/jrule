@@ -18,8 +18,6 @@ import java.time.Duration;
 import java.util.Map;
 import java.util.Properties;
 
-import javax.ws.rs.HttpMethod;
-
 import org.eclipse.jdt.annotation.Nullable;
 import org.openhab.automation.jrule.exception.JRuleRuntimeException;
 import org.openhab.core.io.net.exec.ExecUtil;
@@ -67,8 +65,7 @@ public class JRuleActionHandler {
      */
     public String sendHttpGetRequest(String url, @Nullable Map<String, String> headers, @Nullable Duration timeout) {
         try {
-            return HttpUtil.executeUrl(HttpMethod.GET, url, mapToProperties(headers), null, null,
-                    getTimeoutAsInt(timeout));
+            return HttpUtil.executeUrl("GET", url, mapToProperties(headers), null, null, getTimeoutAsInt(timeout));
         } catch (IOException e) {
             throw new JRuleRuntimeException("Error executing Http action", e);
         }
@@ -88,7 +85,7 @@ public class JRuleActionHandler {
     public String sendHttpPutRequest(String url, String contentType, @Nullable InputStream content,
             Map<String, String> headers, @Nullable Duration timeout) {
         try {
-            return HttpUtil.executeUrl(HttpMethod.PUT, url, mapToProperties(headers), content, contentType,
+            return HttpUtil.executeUrl("PUT", url, mapToProperties(headers), content, contentType,
                     getTimeoutAsInt(timeout));
         } catch (IOException e) {
             throw new JRuleRuntimeException("Error executing Http action", e);
@@ -110,7 +107,7 @@ public class JRuleActionHandler {
     public String sendHttpPostRequest(String url, String contentType, @Nullable InputStream content,
             Map<String, String> headers, @Nullable Duration timeout) {
         try {
-            return HttpUtil.executeUrl(HttpMethod.POST, url, mapToProperties(headers), content, contentType,
+            return HttpUtil.executeUrl("POST", url, mapToProperties(headers), content, contentType,
                     getTimeoutAsInt(timeout));
         } catch (IOException e) {
             throw new JRuleRuntimeException("Error executing Http action", e);
@@ -127,8 +124,7 @@ public class JRuleActionHandler {
      */
     public String sendHttpDeleteRequest(String url, Map<String, String> headers, @Nullable Duration timeout) {
         try {
-            return HttpUtil.executeUrl(HttpMethod.DELETE, url, mapToProperties(headers), null, null,
-                    getTimeoutAsInt(timeout));
+            return HttpUtil.executeUrl("DELETE", url, mapToProperties(headers), null, null, getTimeoutAsInt(timeout));
         } catch (IOException e) {
             throw new JRuleRuntimeException("Error executing Http action", e);
         }

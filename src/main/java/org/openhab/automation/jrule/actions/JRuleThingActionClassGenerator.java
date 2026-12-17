@@ -17,12 +17,10 @@ import java.io.FileWriter;
 import java.util.*;
 import java.util.stream.Collectors;
 
-import org.apache.commons.lang3.ClassUtils;
-import org.apache.commons.lang3.StringUtils;
-import org.apache.commons.lang3.exception.ExceptionUtils;
 import org.openhab.automation.jrule.internal.JRuleConfig;
 import org.openhab.automation.jrule.internal.JRuleConstants;
 import org.openhab.automation.jrule.internal.JRuleLog;
+import org.openhab.automation.jrule.internal.JRuleUtil;
 import org.openhab.automation.jrule.internal.generator.JRuleAbstractClassGenerator;
 import org.openhab.core.automation.annotation.ActionInput;
 import org.openhab.core.automation.annotation.RuleAction;
@@ -77,7 +75,7 @@ public class JRuleThingActionClassGenerator extends JRuleAbstractClassGenerator 
         } catch (Exception e) {
             JRuleLog.error(logger, LOG_NAME_CLASS_GENERATOR,
                     "Internal error when generating java source for action {}: {}", thing.getUID().toString(),
-                    ExceptionUtils.getStackTrace(e));
+                    JRuleUtil.getStackTrace(e));
 
         }
 
@@ -106,8 +104,7 @@ public class JRuleThingActionClassGenerator extends JRuleAbstractClassGenerator 
             return true;
         } catch (Exception e) {
             JRuleLog.error(logger, LOG_NAME_CLASS_GENERATOR,
-                    "Internal error when generating java source for JRuleActions.java: {}",
-                    ExceptionUtils.getStackTrace(e));
+                    "Internal error when generating java source for JRuleActions.java: {}", JRuleUtil.getStackTrace(e));
 
         }
         return false;
@@ -131,7 +128,7 @@ public class JRuleThingActionClassGenerator extends JRuleAbstractClassGenerator 
         Map<String, Object> freemarkerModel = new HashMap<>();
         freemarkerModel.put("id", thing.getUID().toString());
         freemarkerModel.put("scope", getActionsScope(thing));
-        freemarkerModel.put("name", StringUtils.uncapitalize(getActionFriendlyName(thing.getUID().toString())));
+        freemarkerModel.put("name", JRuleUtil.uncapitalize(getActionFriendlyName(thing.getUID().toString())));
         freemarkerModel.put("package", jRuleConfig.getGeneratedActionPackage());
         freemarkerModel.put("class",
                 jRuleConfig.getGeneratedItemPrefix() + getActionFriendlyName(thing.getUID().toString()));
@@ -187,7 +184,7 @@ public class JRuleThingActionClassGenerator extends JRuleAbstractClassGenerator 
                                 Map<Object, Object> arg = new HashMap<>();
                                 Class<?> parameterType = replaceTypeIfNecessary(parameter.getType());
                                 arg.put("type", parameterType.getTypeName());
-                                arg.put("reflectionType", ClassUtils.primitiveToWrapper(parameter.getType())
+                                arg.put("reflectionType", JRuleUtil.primitiveToWrapper(parameter.getType())
                                         .getTypeName().replaceFirst("java.lang.", ""));
                                 arg.put("name", parameter.getAnnotation(ActionInput.class).name());
                                 args.add(arg);
@@ -210,6 +207,6 @@ public class JRuleThingActionClassGenerator extends JRuleAbstractClassGenerator 
     }
 
     public static String getActionFriendlyName(String thingUid) {
-        return Arrays.stream(thingUid.split("[:\\-]")).map(StringUtils::capitalize).collect(Collectors.joining(""));
+        return Arrays.stream(thingUid.split("[:\\-]")).map(JRuleUtil::capitalize).collect(Collectors.joining(""));
     }
 }

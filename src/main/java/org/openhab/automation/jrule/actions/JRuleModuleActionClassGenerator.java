@@ -17,11 +17,10 @@ import java.io.FileWriter;
 import java.util.*;
 import java.util.stream.Collectors;
 
-import org.apache.commons.lang3.StringUtils;
-import org.apache.commons.lang3.exception.ExceptionUtils;
 import org.openhab.automation.jrule.internal.JRuleConfig;
 import org.openhab.automation.jrule.internal.JRuleConstants;
 import org.openhab.automation.jrule.internal.JRuleLog;
+import org.openhab.automation.jrule.internal.JRuleUtil;
 import org.openhab.automation.jrule.internal.generator.JRuleAbstractClassGenerator;
 import org.openhab.core.automation.type.ActionType;
 import org.openhab.core.automation.type.ModuleTypeRegistry;
@@ -86,8 +85,7 @@ public class JRuleModuleActionClassGenerator extends JRuleAbstractClassGenerator
 
         } catch (Exception e) {
             JRuleLog.error(logger, LOG_NAME_CLASS_GENERATOR,
-                    "Internal error when generating java source for module actions: {}",
-                    ExceptionUtils.getStackTrace(e));
+                    "Internal error when generating java source for module actions: {}", JRuleUtil.getStackTrace(e));
 
         }
 
@@ -110,8 +108,8 @@ public class JRuleModuleActionClassGenerator extends JRuleAbstractClassGenerator
             configMap.put("name", config.getName());
             configMap.put("type", toJavaType(config.getType()));
             configMap.put("default", config.getDefault());
-            configMap.put("label", StringUtils.trimToEmpty(config.getLabel()));
-            configMap.put("description", StringUtils.trimToEmpty(config.getDescription()));
+            configMap.put("label", JRuleUtil.trimToEmpty(config.getLabel()));
+            configMap.put("description", JRuleUtil.trimToEmpty(config.getDescription()));
             args.add(configMap);
         });
 
@@ -136,6 +134,6 @@ public class JRuleModuleActionClassGenerator extends JRuleAbstractClassGenerator
 
     public static String getActionFriendlyName(String moduleUID) {
         String[] split = moduleUID.split("[\\.:\\-]");
-        return StringUtils.uncapitalize(split[0]) + StringUtils.capitalize(split[1]);
+        return JRuleUtil.uncapitalize(split[0]) + JRuleUtil.capitalize(split[1]);
     }
 }

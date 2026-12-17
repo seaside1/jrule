@@ -22,10 +22,10 @@ import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 
-import org.apache.commons.lang3.exception.ExceptionUtils;
 import org.openhab.automation.jrule.internal.JRuleConfig;
 import org.openhab.automation.jrule.internal.JRuleConstants;
 import org.openhab.automation.jrule.internal.JRuleLog;
+import org.openhab.automation.jrule.internal.JRuleUtil;
 import org.openhab.automation.jrule.internal.generator.JRuleAbstractClassGenerator;
 import org.openhab.core.thing.Bridge;
 import org.openhab.core.thing.Thing;
@@ -106,8 +106,7 @@ public class JRuleThingClassGenerator extends JRuleAbstractClassGenerator {
             return true;
         } catch (Exception e) {
             JRuleLog.error(logger, LOG_NAME_CLASS_GENERATOR,
-                    "Internal error when generating java source for JRuleThings.java: {}",
-                    ExceptionUtils.getStackTrace(e));
+                    "Internal error when generating java source for JRuleThings.java: {}", JRuleUtil.getStackTrace(e));
 
         }
         return false;

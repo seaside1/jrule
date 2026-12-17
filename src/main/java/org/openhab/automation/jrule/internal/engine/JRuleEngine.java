@@ -33,12 +33,11 @@ import java.util.function.BiConsumer;
 import java.util.function.Function;
 import java.util.function.Predicate;
 
-import org.apache.commons.lang3.StringUtils;
-import org.apache.commons.lang3.exception.ExceptionUtils;
 import org.openhab.automation.jrule.exception.JRuleItemNotFoundException;
 import org.openhab.automation.jrule.exception.JRuleRuntimeException;
 import org.openhab.automation.jrule.internal.JRuleConfig;
 import org.openhab.automation.jrule.internal.JRuleLog;
+import org.openhab.automation.jrule.internal.JRuleUtil;
 import org.openhab.automation.jrule.internal.engine.excutioncontext.JRuleChannelExecutionContext;
 import org.openhab.automation.jrule.internal.engine.excutioncontext.JRuleExecutionContext;
 import org.openhab.automation.jrule.internal.engine.excutioncontext.JRuleItemExecutionContext;
@@ -159,9 +158,9 @@ public class JRuleEngine implements PropertyChangeListener {
         }
 
         String jRuleName = Optional.ofNullable(method.getDeclaredAnnotation(JRuleName.class).value())
-                .filter(n -> !StringUtils.isBlank(n)).orElse(method.getName());
+                .filter(n -> !JRuleUtil.isBlank(n)).orElse(method.getName());
         final String logName = Optional.ofNullable(method.getDeclaredAnnotation(JRuleLogName.class))
-                .map(JRuleLogName::value).filter(n -> !StringUtils.isBlank(n)).orElse(jRuleName);
+                .map(JRuleLogName::value).filter(n -> !JRuleUtil.isBlank(n)).orElse(jRuleName);
 
         JRuleBuilder jRuleBuilder = createJRuleBuilder(jRuleName, jRule, method).logName(logName);
 
@@ -190,24 +189,24 @@ public class JRuleEngine implements PropertyChangeListener {
 
         Arrays.stream(method.getAnnotationsByType(JRuleWhenItemReceivedUpdate.class))
                 .forEach(jRuleWhen -> jRuleBuilder.whenItemReceivedUpdate(jRuleWhen.item(), jRuleWhen.memberOf(),
-                        Optional.of(jRuleWhen.state()).filter(StringUtils::isNotEmpty).orElse(null),
+                        Optional.of(jRuleWhen.state()).filter(JRuleUtil::isNotEmpty).orElse(null),
                         createConditionFromJRuleCondition(jRuleWhen.condition())));
 
         Arrays.stream(method.getAnnotationsByType(JRuleWhenItemReceivedCommand.class))
                 .forEach(jRuleWhen -> jRuleBuilder.whenItemReceivedCommand(jRuleWhen.item(), jRuleWhen.memberOf(),
-                        Optional.of(jRuleWhen.command()).filter(StringUtils::isNotEmpty).orElse(null),
+                        Optional.of(jRuleWhen.command()).filter(JRuleUtil::isNotEmpty).orElse(null),
                         createConditionFromJRuleCondition(jRuleWhen.condition())));
 
         Arrays.stream(method.getAnnotationsByType(JRuleWhenItemChange.class))
                 .forEach(jRuleWhen -> jRuleBuilder.whenItemChange(jRuleWhen.item(), jRuleWhen.memberOf(),
-                        Optional.of(jRuleWhen.from()).filter(StringUtils::isNotEmpty).orElse(null),
-                        Optional.of(jRuleWhen.to()).filter(StringUtils::isNotEmpty).orElse(null),
+                        Optional.of(jRuleWhen.from()).filter(JRuleUtil::isNotEmpty).orElse(null),
+                        Optional.of(jRuleWhen.to()).filter(JRuleUtil::isNotEmpty).orElse(null),
                         createConditionFromJRuleCondition(jRuleWhen.previousCondition()),
                         createConditionFromJRuleCondition(jRuleWhen.condition())));
 
         Arrays.stream(method.getAnnotationsByType(JRuleWhenChannelTrigger.class))
                 .forEach(jRuleWhen -> jRuleBuilder.whenChannelTrigger(jRuleWhen.channel(),
-                        Optional.of(jRuleWhen.event()).filter(StringUtils::isNotEmpty).orElse(null)));
+                        Optional.of(jRuleWhen.event()).filter(JRuleUtil::isNotEmpty).orElse(null)));
 
         Arrays.stream(method.getAnnotationsByType(JRuleWhenCronTrigger.class))
                 .forEach(jRuleWhen -> jRuleBuilder.whenCronTrigger(jRuleWhen.cron()));
@@ -220,7 +219,7 @@ public class JRuleEngine implements PropertyChangeListener {
 
         Arrays.stream(method.getAnnotationsByType(JRuleWhenThingTrigger.class))
                 .forEach(jRuleWhen -> jRuleBuilder.whenThingTrigger(
-                        Optional.of(jRuleWhen.thing()).filter(StringUtils::isNotEmpty).filter(s -> !s.equals("*"))
+                        Optional.of(jRuleWhen.thing()).filter(JRuleUtil::isNotEmpty).filter(s -> !s.equals("*"))
                                 .orElse(null),
                         Optional.of(jRuleWhen.from()).filter(s -> s != JRuleThingStatus.THING_UNKNOWN).orElse(null),
                         Optional.of(jRuleWhen.to()).filter(s -> s != JRuleThingStatus.THING_UNKNOWN).orElse(null)));
@@ -473,7 +472,7 @@ public class JRuleEngine implements PropertyChangeListener {
             Arrays.stream(context.getLoggingTags()).forEach(s -> MDC.put(s, s));
             context.getInvocationCallback().accept(event);
         } catch (Exception e) {
-            logError("Error in rule: {}", ExceptionUtils.getStackTrace(e));
+            logError("Error in rule: {}", JRuleUtil.getStackTrace(e));
         } finally {
             Arrays.stream(context.getLoggingTags()).forEach(MDC::remove);
             MDC.remove(MDC_KEY_RULE);
@@ -514,11 +513,11 @@ public class JRuleEngine implements PropertyChangeListener {
                     method.invoke(jRule);
                 }
             } catch (InvocationTargetException e) {
-                logError("Error in rule: {}\ntarget: {}", ExceptionUtils.getStackTrace(e),
-                        ExceptionUtils.getStackTrace(e.getCause()));
+                logError("Error in rule: {}\ntarget: {}", JRuleUtil.getStackTrace(e),
+                        JRuleUtil.getStackTrace(e.getCause()));
             } catch (IllegalAccessException | IllegalArgumentException | SecurityException e) {
                 logError("Error calling rule method '{}#{}': {}", method.getDeclaringClass().getName(),
-                        method.getName(), ExceptionUtils.getStackTrace(e));
+                        method.getName(), JRuleUtil.getStackTrace(e));
             }
         }).uid(JRuleModuleEntry.createUid(jRule, method));
     }
@@ -533,7 +532,7 @@ public class JRuleEngine implements PropertyChangeListener {
                 Optional.of(jRuleCondition.lte()).filter(aDouble -> aDouble != Double.MIN_VALUE).orElse(null),
                 Optional.of(jRuleCondition.gt()).filter(aDouble -> aDouble != Double.MIN_VALUE).orElse(null),
                 Optional.of(jRuleCondition.gte()).filter(aDouble -> aDouble != Double.MIN_VALUE).orElse(null),
-                Optional.of(jRuleCondition.eq()).filter(StringUtils::isNotEmpty).orElse(null),
-                Optional.of(jRuleCondition.neq()).filter(StringUtils::isNotEmpty).orElse(null));
+                Optional.of(jRuleCondition.eq()).filter(JRuleUtil::isNotEmpty).orElse(null),
+                Optional.of(jRuleCondition.neq()).filter(JRuleUtil::isNotEmpty).orElse(null));
     }
 }

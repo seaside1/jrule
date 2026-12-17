@@ -17,10 +17,9 @@ import java.io.FileWriter;
 import java.util.*;
 import java.util.stream.Collectors;
 
-import org.apache.commons.lang3.StringUtils;
-import org.apache.commons.lang3.exception.ExceptionUtils;
 import org.openhab.automation.jrule.internal.JRuleConfig;
 import org.openhab.automation.jrule.internal.JRuleLog;
+import org.openhab.automation.jrule.internal.JRuleUtil;
 import org.openhab.automation.jrule.internal.generator.JRuleAbstractClassGenerator;
 import org.openhab.automation.jrule.items.metadata.JRuleItemMetadata;
 import org.openhab.automation.jrule.items.metadata.JRuleMetadataRegistry;
@@ -70,7 +69,7 @@ public class JRuleItemNameClassGenerator extends JRuleAbstractClassGenerator {
         } catch (Exception e) {
             JRuleLog.error(logger, LOG_NAME_CLASS_GENERATOR,
                     "Internal error when generating java source for JRuleItemNames.java: {}",
-                    ExceptionUtils.getStackTrace(e));
+                    JRuleUtil.getStackTrace(e));
 
         }
         return false;
@@ -83,7 +82,7 @@ public class JRuleItemNameClassGenerator extends JRuleAbstractClassGenerator {
         itemModel.put("type", item.getType());
         itemModel.put("metadata", metadata.entrySet().stream().map(e -> e.getKey() + ": " + e.getValue())
                 .collect(Collectors.joining(", ")));
-        itemModel.put("tags", StringUtils.join(item.getTags().stream().sorted().toList(), ", "));
+        itemModel.put("tags", String.join(", ", item.getTags().stream().sorted().toList()));
         return itemModel;
     }
 }

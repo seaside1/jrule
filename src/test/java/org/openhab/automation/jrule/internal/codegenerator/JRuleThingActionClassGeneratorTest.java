@@ -127,7 +127,8 @@ public class JRuleThingActionClassGeneratorTest {
         assertTrue(compiledClass.exists());
 
         MockedStatic<ThingActionService> thingActionServiceMock = Mockito.mockStatic(ThingActionService.class);
-        Mockito.when(ThingActionService.getActions(Mockito.any(), Mockito.any())).thenReturn(new MyThingActions());
+        Mockito.when(ThingActionService.getActions(Mockito.anyString(), Mockito.anyString()))
+                .thenReturn(new MyThingActions());
         Thing thingMock = Mockito.mock(Thing.class);
         Mockito.when(thingMock.getHandler()).thenReturn(new MagicActionModuleThingHandler(thingMock));
         Mockito.when(Mockito.mock(ThingRegistry.class).get(Mockito.any())).thenReturn(thingMock);

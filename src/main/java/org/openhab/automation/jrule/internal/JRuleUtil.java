@@ -18,6 +18,8 @@ import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.PrintWriter;
+import java.io.StringWriter;
 import java.net.URL;
 import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
@@ -152,6 +154,69 @@ public class JRuleUtil {
 
     public static boolean isNotEmpty(String oldValue) {
         return oldValue != null && !oldValue.isEmpty();
+    }
+
+    public static boolean isEmpty(@Nullable String str) {
+        return str == null || str.isEmpty();
+    }
+
+    public static boolean isBlank(@Nullable String str) {
+        return str == null || str.isBlank();
+    }
+
+    public static String trimToEmpty(@Nullable String str) {
+        return str == null ? JRuleConstants.EMPTY : str.trim();
+    }
+
+    public static String capitalize(@Nullable String str) {
+        if (str == null || str.isEmpty()) {
+            return str == null ? JRuleConstants.EMPTY : str;
+        }
+        return Character.toUpperCase(str.charAt(0)) + str.substring(1);
+    }
+
+    public static String uncapitalize(@Nullable String str) {
+        if (str == null || str.isEmpty()) {
+            return str == null ? JRuleConstants.EMPTY : str;
+        }
+        return Character.toLowerCase(str.charAt(0)) + str.substring(1);
+    }
+
+    public static String getStackTrace(@Nullable Throwable throwable) {
+        if (throwable == null) {
+            return JRuleConstants.EMPTY;
+        }
+        StringWriter stringWriter = new StringWriter();
+        throwable.printStackTrace(new PrintWriter(stringWriter));
+        return stringWriter.toString();
+    }
+
+    public static Class<?> primitiveToWrapper(Class<?> type) {
+        if (boolean.class == type) {
+            return Boolean.class;
+        }
+        if (byte.class == type) {
+            return Byte.class;
+        }
+        if (char.class == type) {
+            return Character.class;
+        }
+        if (double.class == type) {
+            return Double.class;
+        }
+        if (float.class == type) {
+            return Float.class;
+        }
+        if (int.class == type) {
+            return Integer.class;
+        }
+        if (long.class == type) {
+            return Long.class;
+        }
+        if (short.class == type) {
+            return Short.class;
+        }
+        return type;
     }
 
     public static String getFileAsString(File file) {

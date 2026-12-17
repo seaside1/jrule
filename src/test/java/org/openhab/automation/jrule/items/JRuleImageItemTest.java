@@ -34,11 +34,11 @@ class JRuleImageItemTest extends JRuleItemTestBase {
     @Test
     public void testPostUpdate(TestInfo testInfo) {
         JRuleImageItem item = (JRuleImageItem) getJRuleItem();
-        item.postUpdate(new JRuleRawValue("jpeg", new byte[16]));
+        item.postUpdate(new JRuleRawValue("image/jpeg", new byte[16]));
 
         // verify
         Assertions.assertArrayEquals(new byte[16], item.getStateAsRaw().getData());
-        Assertions.assertEquals("jpeg", item.getStateAsRaw().getMimeType());
+        Assertions.assertEquals("image/jpeg", item.getStateAsRaw().getMimeType());
 
         // verify event calls
         verifyEventTypes(testInfo, 1, 0);
@@ -51,7 +51,7 @@ class JRuleImageItemTest extends JRuleItemTestBase {
 
     @Override
     protected JRuleValue getDefaultCommand() {
-        return new JRuleRawValue("jpeg", new byte[16]);
+        return new JRuleRawValue("image/jpeg", new byte[16]);
     }
 
     @Override

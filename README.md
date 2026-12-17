@@ -6,37 +6,37 @@ addition to other rule languages like openHAB DSL, Javascript and others.
 Rules may be provided as Java source files directly (compiled on server) or as precompiled jar files (compiled on
 developer machine - like any other regular Java project - **recommended**).
 
-### Latest release
+## Latest release
 
-* [![GitHub Release](https://img.shields.io/github/release/seaside1/jrule.svg?style=flat)](https://github.com/seaside1/jrule/releases/latest)
-* [Full changelog](doc/CHANGELOG.md)
+- [![GitHub Release](https://img.shields.io/github/release/seaside1/jrule.svg?style=flat)](https://github.com/seaside1/jrule/releases/latest)
+- [Full changelog](doc/CHANGELOG.md)
 
 ## Table of contents
 
 - [openHAB Rules using Java](#openhab-rules-using-java)
-    + [Latest release](#latest-release)
+  - [Latest release](#latest-release)
 
-    * [Why](#why)
-    * [Target audience](#target-audience)
-    * [Maturity](#maturity)
-    * [Limitations](#limitations)
+  - [Why](#why)
+  - [Target audience](#target-audience)
+  - [Maturity](#maturity)
+  - [Limitations](#limitations)
 - [Getting started](#getting-started)
-    * [Example rule file](#example-rule-file)
+  - [Example rule file](#example-rule-file)
 - [How it works](#how-it-works)
-    + [Third Party External Dependencies](#third-party-external-dependencies)
-    + [Configuration file](#configuration-file)
+  - [Third Party External Dependencies](#third-party-external-dependencies)
+  - [Configuration file](#configuration-file)
 - [Rule constructs](#rule-constructs)
-    * [Rule annotations](#rule-annotations)
-        + [Triggers](#triggers)
-        + [Pre-conditions](#pre-conditions)
-        + [Logging](#logging)
-        + [Other annotations](#other-annotations)
-    * [Generated code](#generated-code)
-        + [JRuleItems and JRuleItemNames](#jruleitems-and-jruleitemnames)
-        + [JRuleThings](#jrulethings)
-        + [JRuleThingActions](#jrulethingactions)
-        + [JRuleModuleActions](#jrulemoduleactions)
-    * [Other built-in actions](#other-built-in-actions)
+  - [Rule annotations](#rule-annotations)
+    - [Triggers](#triggers)
+    - [Pre-conditions](#pre-conditions)
+    - [Logging](#logging)
+    - [Other annotations](#other-annotations)
+  - [Generated code](#generated-code)
+    - [JRuleItems and JRuleItemNames](#jruleitems-and-jruleitemnames)
+    - [JRuleThings](#jrulethings)
+    - [JRuleThingActions](#jrulethingactions)
+    - [JRuleModuleActions](#jrulemoduleactions)
+  - [Other built-in actions](#other-built-in-actions)
 - [GUI support](#gui-support)
 - [Examples](#examples)
 
@@ -82,12 +82,12 @@ Beta, still major changes.
 1. Install the addon by either
 
 - copying the `org.openhab.automation.jrule-4.x.x-BETAX.jar`
-  from https://github.com/seaside1/jrule/releases to openhab-addons folder
+  from <https://github.com/seaside1/jrule/releases> to openhab-addons folder
 - or by installing form openHAB Addon Marketplace.
 
-2. Create rules by either
+1. Create rules by either
 
-- clone https://github.com/seaside1/jrule-user and use as a template rule project.
+- clone <https://github.com/seaside1/jrule-user> and use as a template rule project.
 - or provide Java source files directly in the `/etc/automation/jrule/rules/org/openhab/automation/jrule/rules/user/` on
   your openHAB installation.
 
@@ -97,7 +97,7 @@ Beta, still major changes.
 
 `default.items`:
 
-```
+```text
 Switch MyTestSwitch  "Test Switch"
 ```
 
@@ -141,27 +141,27 @@ equal `/etc/openhab/automation/jrule` in the following table:
 | `$JRULE_ROOT/rules/`                  | Java rule source files that will be compiled by openhab (optional)                      |
 | `$JRULE_ROOT/rules-jar/`              | Any jar files placed here will be loaded as precompiled rule classes                    |
 
-* When the addon starts _or_ there is a change in items/things on your openHAB
+- When the addon starts _or_ there is a change in items/things on your openHAB
   instance, `$JRULE_ROOT/jar/jrule-generated.jar` and `$JRULE_ROOT/jar/jrule.jar` are updated, and all rules recompiled
   and reloaded.
-* When a Java source file with rules in `$JRULE_ROOT/rules/` is updated, the rule is compiled and reloaded.
-* When a jar file in `$JRULE_ROOT/rules-jar/` is updated, all rules are reloaded.
+- When a Java source file with rules in `$JRULE_ROOT/rules/` is updated, the rule is compiled and reloaded.
+- When a jar file in `$JRULE_ROOT/rules-jar/` is updated, all rules are reloaded.
 
-### Example scripts to easily handle the copy process
+## Example scripts to easily handle the copy process
 
-#### Grab the jrule engine from the server
+### Grab the jrule engine from the server
 
 ```shell
 scp <user>@<oh-server>:$JRULE_ROOT/jar/jrule.jar lib/jrule.jar
 ```
 
-#### Grab the generated jrule source
+### Grab the generated jrule source
 
 ```shell
 scp <user>@<oh-server>:$JRULE_ROOT/jar/jrule-generated.jar lib/jrule-generated.jar
 ```
 
-#### Grab the generated jrule source
+### Copy the built rules jar to the server
 
 ```shell
 scp target/openhab-rules-1.0-SNAPSHOT.jar <user>@<oh-server>:$JRULE_ROOT/rules-jar/openhab-rules-1.0-SNAPSHOT.jar
@@ -236,16 +236,16 @@ whereby gt, gte, lt, lte just working with numeric Items
 
 ### Logging
 
-* A rule may log any activity to a separate logger if `@JRuleLogName` is added.
-* Provide additional MDC tags by providing a `@JRuleTag`.
+- A rule may log any activity to a separate logger if `@JRuleLogName` is added.
+- Provide additional MDC tags by providing a `@JRuleTag`.
 
 Logging from rule can be done in 3 different ways
 
 1. Not specifying anything will result in the usage of JRuleName as prefix when calling JRule.logInfo/Debug/Error etc.
    See Example 20
-2. Overriding method JRule.getRuleLogName will result in the same log prefix for all rules defined in that file. See
+1. Overriding method JRule.getRuleLogName will result in the same log prefix for all rules defined in that file. See
    Example 21
-3. Specifically add dependency on log4j and define your own logger to do logging
+1. Specifically add dependency on log4j and define your own logger to do logging
 
 ### Other annotations
 
@@ -258,28 +258,27 @@ Logging from rule can be done in 3 different ways
 
 ### JRuleItems and JRuleItemNames
 
-* `org.openhab.automation.jrule.generated.items.JRuleItems` contains a field for each `Item`. You can send
+- `org.openhab.automation.jrule.generated.items.JRuleItems` contains a field for each `Item`. You can send
   commands/updates and access state/label/metadata
-* `org.openhab.automation.jrule.generated.items.JRuleItemNames` contains an `Item` name field for each item for item
+- `org.openhab.automation.jrule.generated.items.JRuleItemNames` contains an `Item` name field for each item for item
   name safety in annotations etc.
 
 ### JRuleThings
 
-* `org.openhab.automation.jrule.generated.things.JRuleThings` contains a field for each `Thing`. On a `Thing` may get
+- `org.openhab.automation.jrule.generated.things.JRuleThings` contains a field for each `Thing`. On a `Thing` may get
   status, any bridge (if present) or child things (if it is a bridge)
 
 ### JRuleThingActions
 
-* `org.openhab.automation.jrule.generated.things` package contains a class for each `Thing` that support thing-specific
+- `org.openhab.automation.jrule.generated.things` package contains a class for each `Thing` that support thing-specific
   actions
 
 See example #34
 
 ### JRuleModuleActions
 
-* `org.openhab.automation.jrule.generated.moduleactions` package contains a class with methods for each rule module action available. 
+- `org.openhab.automation.jrule.generated.moduleactions` package contains a class with methods for each rule module action available.
 Note that these are not specific to any item or thing, but are supplied by core and addon modules such as myopenhab.
-
 
 ## Other built-in actions
 
@@ -314,9 +313,8 @@ openHAB.
 
 ![Enable/disable rule](enable_disable_rule.png)
 
-> There is *no* support for neither writing nor executing rules directly from the GUI.
+> There is _no_ support for neither writing nor executing rules directly from the GUI.
 
 # Examples
 
 [Examples can be found here](doc/EXAMPLES.md)
-

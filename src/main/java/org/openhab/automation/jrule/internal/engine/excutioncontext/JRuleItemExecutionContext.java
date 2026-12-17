@@ -16,8 +16,7 @@ import java.time.Duration;
 import java.util.List;
 import java.util.Optional;
 
-import org.apache.commons.lang3.StringUtils;
-import org.apache.commons.lang3.math.NumberUtils;
+import org.openhab.automation.jrule.internal.JRuleUtil;
 import org.openhab.automation.jrule.internal.engine.JRuleInvocationCallback;
 import org.openhab.automation.jrule.rules.JRuleCondition;
 import org.openhab.automation.jrule.rules.JRuleMemberOf;
@@ -101,8 +100,8 @@ public abstract class JRuleItemExecutionContext extends JRuleExecutionContext {
             this.lte = Optional.of(jRuleCondition.lte()).filter(aDouble -> aDouble != Double.MIN_VALUE);
             this.gt = Optional.of(jRuleCondition.gt()).filter(aDouble -> aDouble != Double.MIN_VALUE);
             this.gte = Optional.of(jRuleCondition.gte()).filter(aDouble -> aDouble != Double.MIN_VALUE);
-            this.eq = Optional.of(jRuleCondition.eq()).filter(StringUtils::isNotEmpty);
-            this.neq = Optional.of(jRuleCondition.neq()).filter(StringUtils::isNotEmpty);
+            this.eq = Optional.of(jRuleCondition.eq()).filter(JRuleUtil::isNotEmpty);
+            this.neq = Optional.of(jRuleCondition.neq()).filter(JRuleUtil::isNotEmpty);
         }
 
         public boolean matchCondition(String state) {
@@ -138,9 +137,9 @@ public abstract class JRuleItemExecutionContext extends JRuleExecutionContext {
         try {
             return Optional.of(QuantityType.valueOf(state).doubleValue());
         } catch (IllegalArgumentException e) {
-            if (NumberUtils.isParsable(state)) {
+            try {
                 return Optional.of(Double.parseDouble(state));
-            } else {
+            } catch (NumberFormatException e2) {
                 return Optional.empty();
             }
         }

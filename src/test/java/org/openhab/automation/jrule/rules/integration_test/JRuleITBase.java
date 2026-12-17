@@ -109,7 +109,8 @@ public abstract class JRuleITBase {
     public static final int TIMEOUT = 180;
     public static final String LOG_REGEX_START = "^\\d+:\\d+:\\d+.\\d+.*";
     @SuppressWarnings("resource")
-    private static final GenericContainer<?> openhabContainer = new GenericContainer<>("openhab/openhab:5.1.0-debian")
+    private static final GenericContainer<?> openhabContainer = new GenericContainer<>(
+            "openhab/openhab:5.3.0-snapshot-debian")
             .withCopyToContainer(MountableFile.forClasspathResource("docker/conf", 0777), "/openhab/conf")
             .withCopyFileToContainer(MountableFile.forClasspathResource("docker/log4j2.xml", 0777),
                     "/openhab/userdata/etc/log4j2.xml")
@@ -151,7 +152,8 @@ public abstract class JRuleITBase {
                                         }
                                     }, s -> s.equals("ONLINE"));
                         }
-                    }).withStrategy(new AbstractWaitStrategy() {
+                    }).withStrategy(new LogMessageWaitStrategy().withRegEx(".*JRule Engine Initializing done.*"))
+                    .withStrategy(new AbstractWaitStrategy() {
                         @Override
                         protected void waitUntilReady() {
                             Awaitility.await().with().pollDelay(10, TimeUnit.SECONDS).timeout(TIMEOUT, TimeUnit.SECONDS)

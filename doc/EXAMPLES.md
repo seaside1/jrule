@@ -1,57 +1,56 @@
 # Examples
 
 - [Examples](#examples)
-    + [Example 1 - Invoke another item Switch from rule](#example-1---invoke-another-item-switch-from-rule)
-    + [Example 2 - Using a timed lock](#example-2---using-a-timed-lock)
-    + [Example 3 - Using event data](#example-3---using-event-data)
-    + [Example 4 - Multiple rule triggers](#example-4---multiple-rule-triggers)
-    + [Example 5 - Creating a custom parent rule class](#example-5---creating-a-custom-parent-rule-class)
-    + [Example 6 - Using a custom parent rule class](#example-6---using-a-custom-parent-rule-class)
-    + [Example 7 - Reusing rule functionality](#example-7---reusing-rule-functionality)
-    + [Example 8 - Creating a timer](#example-8---creating-a-timer)
-    + [Example 9 - Creating a repeating timer](#example-9---creating-a-repeating-timer)
-    + [Example 10 - Creating a timer #2](#example-10---creating-a-timer--2)
-    + [Example 11 - Using JRuleWhenTimeTrigger](#example-11---using-jrulewhentimetrigger)
-    + [Example 12 - Condition on trigger](#example-12---condition-on-trigger)
-    + [Example 13 - Text to speech](#example-13---text-to-speech)
-    + [Example 14 - Executing a shell command](#example-14---executing-a-shell-command)
-    + [Example 15 - Group items](#example-15---group-items)
-    + [Example 16 - Group items #2](#example-16---group-items--2)
-    + [Example 17 - Channel triggers](#example-17---channel-triggers)
-    + [Example 18 - Cron based trigger](#example-18---cron-based-trigger)
-    + [Example 19 - Persistence and lastUpdated](#example-19---persistence-and-lastupdated)
-    + [Example 20 - Color item](#example-20---color-item)
-    + [Example 21 - Set logging name for a specific rule](#example-21---set-logging-name-for-a-specific-rule)
-    + [Example 22 - Override logging for all rules defined in one file](#example-22---override-logging-for-all-rules-defined-in-one-file)
-    + [Example 23 - Apply transformation using openHAB transformation service](#example-23---apply-transformation-using-openhab-transformation-service)
-    + [Example 24 - Preconditions #1](#example-24---preconditions--1)
-    + [Example 25 - Preconditions #2](#example-25---preconditions--2)
-    + [Example 26 - Send Quantity type Watt (W) from rule](#example-26---send-quantity-type-watt--w--from-rule)
-    + [Example 27 - Use forName to create and item and send commands and get status](#example-27---use-forname-to-create-and-item-and-send-commands-and-get-status)
-    + [Example 27b - Use forNameOptional to create and item and send commands and get status](#example-27b---use-fornameoptional-to-create-and-item-and-send-commands-and-get-status)
-    + [Example 28 - Get the name of the item that triggered the rule as well as new and old state value](#example-28---get-the-name-of-the-item-that-triggered-the-rule-as-well-as-new-and-old-state-value)
-    + [Example 29 - Get average value for a Number item last hour](#example-29---get-average-value-for-a-number-item-last-hour)
-    + [Example 30 - Use generated JRuleItems.java to get hold of items](#example-30---use-generated-jruleitemsjava-to-get-hold-of-items)
-    + [Example 31 - Restart thing every night due to binding flakyness](#example-31---restart-thing-every-night-due-to-binding-flakyness)
-    + [Example 32 - Detect if a specific thing goes offline, wait for it to come online again within a given time](#example-32---detect-if-a-specific-thing-goes-offline--wait-for-it-to-come-online-again-within-a-given-time)
-    + [Example 33 - Listen for thing status events on _all_ things](#example-33---listen-for-thing-status-events-on--all--things)
-    + [Example 34 - Thing actions, send message with pushover and other services](#example-34---thing-actions--send-message-with-pushover-and-other-services)
-    + [Example 35 - Listen on all Item events of a group (without the groupstate must change)](#example-35---listen-on-all-item-events-of-a-group--without-the-groupstate-must-change-)
-    + [Example 36 - Listen for group changes - with conditions](#example-36---listen-for-group-changes---with-conditions)
-    + [Example 37 - Timer chaining](#example-37---timer-chaining)
-    + [Example 38 - Debounce](#example-38---debounce)
-    + [Example 39 - HTTP requests](#example-39---http-requests)
-    + [Example 40 - Delay rule execution](#example-40---delay-rule-execution)
-    + [Example 41 - Get Metadata and Tags](#example-41---get-metadata-and-tags)
-    + [Example 42 - Persist future data](#example-42---persist-future-data)
-    + [Example 43 - Creating a rule dynamically using JRuleBuilder](#example-43---creating-a-rule-dynamically-using-jrulebuilder)
-    + [Example 44 - Setting items linked to a thing to UNDEF when thing goes offline](#example-44---setting-items-linked-to-a-thing-to-undef-when-thing-goes-offline)
-    + [Example 45 - Getting the timestamp of the previous state update/change when a state change event occurred](#example-45---getting-the-timestamp-of-the-previous-state-update-change-when-a-state-change-event-occurred)
-    + [Example 46 - Getting the source that triggered the event](#example-46---getting-the-source-that-triggered-the-event)
-    + [Example 47 - Send a push-notification through myOpenhab module action](#example-47---send-a-push-notification-through-myopenhab-module-action)
-    
+  - [Example 1 - Invoke another item Switch from rule](#example-1---invoke-another-item-switch-from-rule)
+  - [Example 2 - Using a timed lock](#example-2---using-a-timed-lock)
+  - [Example 3 - Using event data](#example-3---using-event-data)
+  - [Example 4 - Multiple rule triggers](#example-4---multiple-rule-triggers)
+  - [Example 5 - Creating a custom parent rule class](#example-5---creating-a-custom-parent-rule-class)
+  - [Example 6 - Using a custom parent rule class](#example-6---using-a-custom-parent-rule-class)
+  - [Example 7 - Reusing rule functionality](#example-7---reusing-rule-functionality)
+  - [Example 8 - Creating a timer](#example-8---creating-a-timer)
+  - [Example 9 - Creating a repeating timer](#example-9---creating-a-repeating-timer)
+  - [Example 10 - Creating a timer #2](#example-10---creating-a-timer-2)
+  - [Example 11 - Using JRuleWhenTimeTrigger](#example-11---using-jrulewhentimetrigger)
+  - [Example 12 - Condition on trigger](#example-12---condition-on-trigger)
+  - [Example 13 - Text to speech](#example-13---text-to-speech)
+  - [Example 14 - Executing a shell command](#example-14---executing-a-shell-command)
+  - [Example 15 - Group items](#example-15---group-items)
+  - [Example 16 - Group items #2](#example-16---group-items-2)
+  - [Example 17 - Channel triggers](#example-17---channel-triggers)
+  - [Example 18 - Cron based trigger](#example-18---cron-based-trigger)
+  - [Example 19 - Persistence and lastUpdated](#example-19---persistence-and-lastupdated)
+  - [Example 20 - Color item](#example-20---color-item)
+  - [Example 21 - Set logging name for a specific rule](#example-21---set-logging-name-for-a-specific-rule)
+  - [Example 22 - Override logging for all rules defined in one file](#example-22---override-logging-for-all-rules-defined-in-one-file)
+  - [Example 23 - Apply transformation using openHAB transformation service](#example-23---apply-transformation-using-openhab-transformation-service)
+  - [Example 24 - Preconditions #1](#example-24---preconditions-1)
+  - [Example 25 - Preconditions #2](#example-25---preconditions-2)
+  - [Example 26 - Send Quantity type Watt (W) from rule](#example-26---send-quantity-type-watt-w-from-rule)
+  - [Example 27 - Use forName to create and item and send commands and get status](#example-27---use-forname-to-create-and-item-and-send-commands-and-get-status)
+  - [Example 27b - Use forNameOptional to create and item and send commands and get status](#example-27b---use-fornameoptional-to-create-and-item-and-send-commands-and-get-status)
+  - [Example 28 - Get the name of the item that triggered the rule as well as new and old state value](#example-28---get-the-name-of-the-item-that-triggered-the-rule-as-well-as-new-and-old-state-value)
+  - [Example 29 - Get average value for a Number item last hour](#example-29---get-average-value-for-a-number-item-last-hour)
+  - [Example 30 - Use generated JRuleItems.java to get hold of items](#example-30---use-generated-jruleitemsjava-to-get-hold-of-items)
+  - [Example 31 - Restart thing every night due to binding flakyness](#example-31---restart-thing-every-night-due-to-binding-flakyness)
+  - [Example 32 - Detect if a specific thing goes offline, wait for it to come online again within a given time](#example-32---detect-if-a-specific-thing-goes-offline-wait-for-it-to-come-online-again-within-a-given-time)
+  - [Example 33 - Listen for thing status events on _all_ things](#example-33---listen-for-thing-status-events-on-all-things)
+  - [Example 34 - Thing actions, send message with pushover and other services](#example-34---thing-actions-send-message-with-pushover-and-other-services)
+  - [Example 35 - Listen on all Item events of a group (without the groupstate must change)](#example-35---listen-on-all-item-events-of-a-group-without-the-groupstate-must-change)
+  - [Example 36 - Listen for group changes - with conditions](#example-36---listen-for-group-changes---with-conditions)
+  - [Example 37 - Timer chaining](#example-37---timer-chaining)
+  - [Example 38 - Debounce](#example-38---debounce)
+  - [Example 39 - HTTP requests](#example-39---http-requests)
+  - [Example 40 - Delay rule execution](#example-40---delay-rule-execution)
+  - [Example 41 - Get Metadata and Tags](#example-41---get-metadata-and-tags)
+  - [Example 42 - Persist future data](#example-42---persist-future-data)
+  - [Example 43 - Creating a rule dynamically using JRuleBuilder](#example-43---creating-a-rule-dynamically-using-jrulebuilder)
+  - [Example 44 - Setting items linked to a thing to UNDEF when thing goes offline](#example-44---setting-items-linked-to-a-thing-to-undef-when-thing-goes-offline)
+  - [Example 45 - Getting the timestamp of the previous state update/change when a state change event occurred](#example-45---getting-the-timestamp-of-the-previous-state-updatechange-when-a-state-change-event-occurred)
+  - [Example 46 - Getting the source that triggered the event](#example-46---getting-the-source-that-triggered-the-event)
+  - [Example 47 - Send a push-notification through myOpenhab module action](#example-47---send-a-push-notification-through-myopenhab-module-action)
 
-### Example 1 - Invoke another item Switch from rule
+## Example 1 - Invoke another item Switch from rule
 
 ```java
 package org.openhab.automation.jrule.rules.user;
@@ -72,7 +71,7 @@ public class DemoRule extends JRule {
 }
 ```
 
-### Example 2 - Using a timed lock
+## Example 2 - Using a timed lock
 
 Use case: Invoke a Doorbell, but only allow the rule to be invoked once every 20 seconds.
 This is done by acquiring a lock getTimedLock("MyLockTestRule1", 20).
@@ -101,7 +100,7 @@ public class DemoRule extends JRule {
 }
 ```
 
-### Example 3 - Using event data
+## Example 3 - Using event data
 
 Use case: Use the value that caused the trigger
 When the rule is triggered, the triggered value is stored in the event.
@@ -124,7 +123,7 @@ public class DemoRule extends JRule {
 }
 ```
 
-### Example 4 - Multiple rule triggers
+## Example 4 - Multiple rule triggers
 
 Use case: Or statement for rule trigger
 To add an OR statement we simply add multiple @JRuleWhenXXX statements
@@ -150,7 +149,7 @@ public class DemoRule extends JRule {
 }
 ```
 
-### Example 5 - Creating a custom parent rule class
+## Example 5 - Creating a custom parent rule class
 
 Use case: Define your own functionality
 Create a Rules class that extends: JRuleUser.java
@@ -167,7 +166,7 @@ public abstract class JRuleUser extends JRule {
 }
 ```
 
-### Example 6 - Using a custom parent rule class
+## Example 6 - Using a custom parent rule class
 
 Your class rules can now extend the JRuleUser
 package org.openhab.automation.jrule.rules.user;
@@ -183,7 +182,7 @@ public class MySwitchRule extends JRuleUser {
 }
 ```
 
-### Example 7 - Reusing rule functionality
+## Example 7 - Reusing rule functionality
 
 Let's say we want to add a common function that should be available for all user rules.
 We want to add a function that checks if it is ok to send notifications depends on what time it is.
@@ -231,7 +230,7 @@ public class MyTestUserRule extends JRuleUser {
 }
 ```
 
-### Example 8 - Creating a timer
+## Example 8 - Creating a timer
 
 Use case create a timer for automatically turning off a light when it is turned on. If it's running cancel it and
 schedule a new one.
@@ -262,7 +261,7 @@ public class DemoRule extends JRule {
 }
 ```
 
-### Example 9 - Creating a repeating timer
+## Example 9 - Creating a repeating timer
 
 Use case: Let's say we have a 433 MHz wall socket with no ON/OFF feedback and a bit of bad radio reception. We can then
 create a repeating timer
@@ -297,7 +296,7 @@ public class DemoRule extends JRule {
 }
 ```
 
-### Example 10 - Creating a timer #2
+## Example 10 - Creating a timer #2
 
 Use case Create a simple timer. When MyTestSwitch turns on it will wait 10 seconds and then turn MyTestSwitch2 to on.
 Note that it will not reschedule the timer, if the timer is already running it won't reschedule it.
@@ -327,7 +326,7 @@ public class DemoRule extends JRule {
 }
 ```
 
-### Example 11 - Using JRuleWhenTimeTrigger
+## Example 11 - Using JRuleWhenTimeTrigger
 
 Use case trigger a rule at 22:30 in the evening to set initial brightness for a ZwaveDimmer to 30%
 
@@ -350,7 +349,7 @@ public class DemoRule extends JRule {
 }
 ```
 
-### Example 12 - Condition on trigger
+## Example 12 - Condition on trigger
 
 Use case: If temperature is below or equals to 20 degrees send command on to a heating fan
 It is possible to use:
@@ -379,7 +378,7 @@ public class DemoRule extends JRule {
 }
 ```
 
-### Example 13 - Text to speech
+## Example 13 - Text to speech
 
 Use case: Using say command for tts
 
@@ -402,7 +401,7 @@ public class DemoRule extends JRule {
 }
 ```
 
-### Example 14 - Executing a shell command
+## Example 14 - Executing a shell command
 
 Use case: Executing command from CLI
 
@@ -425,7 +424,7 @@ public class DemoRule extends JRule {
 }
 ```
 
-### Example 15 - Group items
+## Example 15 - Group items
 
 Use case: A group of switches, see if status is changed, and also which member in the group changed state
 
@@ -449,7 +448,7 @@ public class DemoRule extends JRule {
 }
 ```
 
-### Example 16 - Group items #2
+## Example 16 - Group items #2
 
 Use case: A group of switches , trigger when it's changed from OFF to ON
 
@@ -471,7 +470,7 @@ public class DemoRule extends JRule {
 }
 ```
 
-### Example 17 - Channel triggers
+## Example 17 - Channel triggers
 
 Use case: Listen for a Channel Trigger Event
 
@@ -492,7 +491,7 @@ public class DemoRule extends JRule {
 }
 ```
 
-### Example 18 - Cron based trigger
+## Example 18 - Cron based trigger
 
 Use case: Cron based expression to trigger rule
 
@@ -513,7 +512,7 @@ public class DemoRule extends JRule {
 }
 ```
 
-### Example 19 - Persistence and lastUpdated
+## Example 19 - Persistence and lastUpdated
 
 Use case: lastUpdate for an item
 Note that `ZonedDateTime lastUpdate = JRuleItems.MyCoolItem.lastUpdate("mapdb");`
@@ -541,7 +540,7 @@ public class DemoRule extends JRule {
 }
 ```
 
-### Example 20 - Color item
+## Example 20 - Color item
 
 Use case: Get the brigtness from a color item, set a color item to white (HSB 0, 0, 100)
 
@@ -570,9 +569,9 @@ public class DemoRule extends JRule {
 }
 ```
 
-### Example 21 - Set logging name for a specific rule
+## Example 21 - Set logging name for a specific rule
 
-```java 
+```java
 package org.openhab.automation.jrule.rules.user;
 
 import static org.openhab.automation.jrule.generated.items.JRuleItemNames.MyTestSwitch;
@@ -593,7 +592,7 @@ public class DemoRule extends JRule {
 }
 ```
 
-### Example 22 - Override logging for all rules defined in one file
+## Example 22 - Override logging for all rules defined in one file
 
 ```java
 package org.openhab.automation.jrule.rules.user;
@@ -618,7 +617,7 @@ public class ColorRules extends JRule {
 }
 ```
 
-### Example 23 - Apply transformation using openHAB transformation service
+## Example 23 - Apply transformation using openHAB transformation service
 
 ```java
 package org.openhab.automation.jrule.rules.user;
@@ -640,7 +639,7 @@ public class TransformationRule extends JRule {
 }
 ```
 
-### Example 24 - Preconditions #1
+## Example 24 - Preconditions #1
 
 Use case: Use precondition annotation in order to create "AND" logic. Example we have a switch that will tell
 if it is ok for disturbance. If it is ok the switch is set to ON and we can send a notification if the notification
@@ -668,7 +667,7 @@ public class DemoRule extends JRule {
 }
 ```
 
-### Example 25 - Preconditions #2
+## Example 25 - Preconditions #2
 
 Use case: Use precondition annotation in order to create "AND" logic. Example when the temperature is above 30 degrees (
 celcius probably) and
@@ -696,7 +695,7 @@ public class DemoRule extends JRule {
 }
 ```
 
-### Example 26 - Send Quantity type Watt (W) from rule
+## Example 26 - Send Quantity type Watt (W) from rule
 
 ```java
 package org.openhab.automation.jrule.rules.user;
@@ -717,7 +716,7 @@ public class DemoRule extends JRule {
 }
 ```
 
-### Example 27 - Use forName to create and item and send commands and get status
+## Example 27 - Use forName to create and item and send commands and get status
 
 ```java
 package org.openhab.automation.jrule.rules.user;
@@ -741,7 +740,7 @@ public class DemoRule extends JRule {
 }
 ```
 
-### Example 27b - Use forNameOptional to create and item and send commands and get status
+## Example 27b - Use forNameOptional to create and item and send commands and get status
 
 ```java
 package org.openhab.automation.jrule.rules.user;
@@ -761,7 +760,7 @@ public class DemoRule extends JRule {
 }
 ```
 
-### Example 28 - Get the name of the item that triggered the rule as well as new and old state value
+## Example 28 - Get the name of the item that triggered the rule as well as new and old state value
 
 This can be useful if you have multiple JRuleWhen with different items, and you want to know which item
 triggered the rule.
@@ -787,7 +786,7 @@ public class DemoRule extends JRule {
 }
 ```
 
-### Example 29 - Get average value for a Number item last hour
+## Example 29 - Get average value for a Number item last hour
 
 ```java
 package org.openhab.automation.jrule.rules.user;
@@ -807,7 +806,7 @@ public class DemoRule extends JRule {
 }
 ```
 
-### Example 30 - Use generated JRuleItems.java to get hold of items
+## Example 30 - Use generated JRuleItems.java to get hold of items
 
 For instance get state of an item.
 
@@ -829,7 +828,7 @@ public class DemoRule extends JRule {
 }
 ```
 
-### Example 31 - Restart thing every night due to binding flakyness
+## Example 31 - Restart thing every night due to binding flakyness
 
 ```java
 package org.openhab.automation.jrule.rules.user;
@@ -847,7 +846,7 @@ public class DemoRule extends JRule {
 }
 ```
 
-### Example 32 - Detect if a specific thing goes offline, wait for it to come online again within a given time
+## Example 32 - Detect if a specific thing goes offline, wait for it to come online again within a given time
 
 ```java
 package org.openhab.automation.jrule.rules.user;
@@ -871,7 +870,7 @@ public class DemoRule extends JRule {
 }
 ```
 
-### Example 33 - Listen for thing status events on _all_ things
+## Example 33 - Listen for thing status events on _all_ things
 
 ```java
 package org.openhab.automation.jrule.rules.user;
@@ -891,7 +890,7 @@ public class DemoRule extends JRule {
 }
 ```
 
-### Example 34 - Thing actions, send message with pushover and other services
+## Example 34 - Thing actions, send message with pushover and other services
 
 Note that you will have to set up a pushover account as thing in openHAB.
 
@@ -913,7 +912,7 @@ public class DemoRule extends JRule {
 }
 ```
 
-### Example 35 - Listen on all Item events of a group (without the groupstate must change)
+## Example 35 - Listen on all Item events of a group (without the groupstate must change)
 
 Alternatively you could just listen to just Group changes or (real) Item changes
 
@@ -937,7 +936,7 @@ public class DemoRule extends JRule {
 }
 ```
 
-### Example 36 - Listen for group changes - with conditions
+## Example 36 - Listen for group changes - with conditions
 
 Use case: Want to listen just on changes where the state is now greater/equals then 12 and was before less then 12.
 Without the previous condition the rule will be triggered every time the state is greater/equals then 12.
@@ -959,7 +958,7 @@ public class DemoRule extends JRule {
 }
 ```
 
-### Example 37 - Timer chaining
+## Example 37 - Timer chaining
 
 Use case: Chain timers. Execute one and after this is expired, execute the next one.
 
@@ -983,7 +982,7 @@ public class DemoRule extends JRule {
 }
 ```
 
-### Example 38 - Debounce
+## Example 38 - Debounce
 
 Use case: Do not execute a rule too often
 
@@ -1005,7 +1004,7 @@ public class DemoRule extends JRule {
 }
 ```
 
-### Example 39 - HTTP requests
+## Example 39 - HTTP requests
 
 ```java
 package org.openhab.automation.jrule.rules.user;
@@ -1025,7 +1024,7 @@ public class DemoRule extends JRule {
 }
 ```
 
-### Example 40 - Delay rule execution
+## Example 40 - Delay rule execution
 
 Use case: Execute a rule delayed without manually creating a timer
 
@@ -1047,7 +1046,7 @@ public class DemoRule extends JRule {
 }
 ```
 
-### Example 41 - Get Metadata and Tags
+## Example 41 - Get Metadata and Tags
 
 Use case: Get Tags and Metadata of Items
 
@@ -1072,7 +1071,7 @@ public class DemoRule extends JRule {
 }
 ```
 
-### Example 42 - Persist future data
+## Example 42 - Persist future data
 
 Use case: Persist future data for e.g. Tibber future prices
 
@@ -1101,7 +1100,7 @@ public class DemoRule extends JRule {
 }
 ```
 
-### Example 43 - Creating a rule dynamically using JRuleBuilder
+## Example 43 - Creating a rule dynamically using JRuleBuilder
 
 Use case: Build a rule dynamically during runtime without static annotations. Can be used when rule parameters are not
 known at compile time, e.g. when they are read from a configuration file
@@ -1131,7 +1130,7 @@ public class DynamicRuleModule extends JRule {
 }
 ```
 
-### Example 44 - Setting items linked to a thing to UNDEF when thing goes offline
+## Example 44 - Setting items linked to a thing to UNDEF when thing goes offline
 
 Use case: No longer be fooled by outdated item states when a thing goes offline
 
@@ -1162,7 +1161,7 @@ public class ChannelsToUndefWhenTingOffline extends JRule {
 }
 ```
 
-### Example 45 - Getting the timestamp of the previous state update/change when a state change event occurred
+## Example 45 - Getting the timestamp of the previous state update/change when a state change event occurred
 
 Use case: Getting the duration how long an item was in the previous state before changing
 
@@ -1220,7 +1219,7 @@ public class TimestampsLastUpdateLastChange extends JRule {
 }
 ```
 
-### Example 46 - Getting the source that triggered the event
+## Example 46 - Getting the source that triggered the event
 
 Use case: Checking if a rule was triggerd by itself or by a POST request
 
@@ -1265,7 +1264,7 @@ public class EventSource extends JRule {
 }
 ```
 
-### Example 47 - Send a push-notification through myOpenhab module action
+## Example 47 - Send a push-notification through myOpenhab module action
 
 Use case: receive push notification on mobile phone about important events
 

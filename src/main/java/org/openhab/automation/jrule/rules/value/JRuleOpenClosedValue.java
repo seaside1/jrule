@@ -13,6 +13,7 @@
 package org.openhab.automation.jrule.rules.value;
 
 import org.openhab.core.library.types.OpenClosedType;
+import org.openhab.core.library.types.StringType;
 import org.openhab.core.types.Command;
 import org.openhab.core.types.State;
 
@@ -52,7 +53,7 @@ public enum JRuleOpenClosedValue implements JRuleValue {
 
     @Override
     public Command toOhCommand() {
-        return this.ohType;
+        return new StringType(name());
     }
 
     @Override

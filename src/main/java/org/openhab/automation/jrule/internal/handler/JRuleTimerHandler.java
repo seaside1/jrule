@@ -28,9 +28,9 @@ import java.util.function.Consumer;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
-import org.apache.commons.lang3.exception.ExceptionUtils;
 import org.eclipse.jdt.annotation.Nullable;
 import org.openhab.automation.jrule.internal.JRuleLog;
+import org.openhab.automation.jrule.internal.JRuleUtil;
 import org.openhab.automation.jrule.internal.engine.JRuleEngine;
 import org.openhab.automation.jrule.internal.engine.excutioncontext.JRuleExecutionContext;
 import org.openhab.automation.jrule.internal.engine.excutioncontext.JRuleLocalTimerExecutionContext;
@@ -177,7 +177,7 @@ public class JRuleTimerHandler {
             Arrays.stream(timer.context.getLoggingTags()).forEach(s -> MDC.put(s, s));
             runnable.accept(timer);
         } catch (IllegalArgumentException | SecurityException e) {
-            JRuleLog.error(logger, timer.context.getLogName(), "Error {}", ExceptionUtils.getStackTrace(e));
+            JRuleLog.error(logger, timer.context.getLogName(), "Error {}", JRuleUtil.getStackTrace(e));
         } finally {
             Arrays.stream(timer.context.getLoggingTags()).forEach(MDC::remove);
             MDC.remove(JRuleEngine.MDC_KEY_RULE);
