@@ -17,9 +17,8 @@ import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
-import java.net.MalformedURLException;
-import java.net.URISyntaxException;
 import java.net.URL;
+import java.security.CodeSource;
 
 import org.openhab.automation.jrule.internal.JRuleLog;
 import org.openhab.automation.jrule.rules.JRule;
@@ -28,7 +27,8 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * The {} Utilities
+ * Copies the JRule and openHAB core bundle jars to the JRule jar folder, so they can be put on the rule compile
+ * classpath.
  *
  * @author Joseph (Seaside) Hagberg - Initial contribution
  */
@@ -39,42 +39,48 @@ public class JRuleJarExtractor {
     private static final String LOG_NAME_JAR = "JRuleJar";
 
     public void extractJRuleJar(String jarFilePath) {
-        try {
-            final URL jarUrl = JRule.class.getProtectionDomain().getCodeSource().getLocation().toURI().toURL();
-            copyJRulesJarToFolder(jarUrl, jarFilePath);
-        } catch (MalformedURLException | URISyntaxException x) {
-            JRuleLog.error(logger, LOG_NAME_JAR, "Failed to extract jar due to uri exception jarFilePath: {} to: {}",
-                    jarFilePath, jarFilePath, x);
-        }
+        extractJar(JRule.class, jarFilePath);
     }
 
     public void extractOpenhabCoreJar(String jarFilePath) {
-        try {
-            final URL jarUrl = State.class.getProtectionDomain().getCodeSource().getLocation().toURI().toURL();
-            copyJRulesJarToFolder(jarUrl, jarFilePath);
-        } catch (MalformedURLException | URISyntaxException x) {
-            JRuleLog.error(logger, LOG_NAME_JAR, "Failed to extract jar due to uri exception jarFilePath: {} to: {}",
-                    jarFilePath, jarFilePath, x);
-        }
+        extractJar(State.class, jarFilePath);
     }
 
-    private void copyJRulesJarToFolder(URL jarUrl, String jarFilePath) {
+    /**
+     * Copies the jar that the class was loaded from.
+     */
+    void extractJar(Class<?> clazz, String jarFilePath) {
+        copyJarToFolder(getCodeLocation(clazz), jarFilePath);
+    }
+
+    /**
+     * The code source location is used as it is. Converting it with toURI() fails for locations that are not valid
+     * URIs, such as Windows paths with spaces or backslashes (issue #207).
+     */
+    private static URL getCodeLocation(Class<?> clazz) {
+        CodeSource codeSource = clazz.getProtectionDomain().getCodeSource();
+        return codeSource == null ? null : codeSource.getLocation();
+    }
+
+    void copyJarToFolder(URL jarUrl, String jarFilePath) {
         if (jarUrl == null) {
-            JRuleLog.debug(logger, LOG_NAME_JAR, "ignoring jar: {}", jarUrl);
+            JRuleLog.warn(logger, LOG_NAME_JAR, "Cannot find location of jar to write to: {}", jarFilePath);
             return;
         }
-        JRuleLog.info(logger, LOG_NAME_JAR, "Extracting jar: {} to: {}", jarFilePath, jarFilePath);
+        JRuleLog.info(logger, LOG_NAME_JAR, "Extracting jar: {} to: {}", jarUrl, jarFilePath);
         try {
             copyFile(jarUrl, jarFilePath);
         } catch (IOException x) {
-            JRuleLog.error(logger, LOG_NAME_JAR, "Failed to write file to: {}", jarFilePath, x);
+            JRuleLog.error(logger, LOG_NAME_JAR, x, "Failed to write jar: {} to: {}", jarUrl, jarFilePath);
         }
     }
 
     private void copyFile(URL source, String destFileName) throws IOException {
         final File destFile = new File(destFileName);
         final File destDirectory = destFile.getParentFile();
-        destDirectory.mkdirs();
+        if (destDirectory != null) {
+            destDirectory.mkdirs();
+        }
         try (InputStream in = source.openStream(); OutputStream out = new FileOutputStream(destFile)) {
             writeStream(in, out);
         }
