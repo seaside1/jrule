@@ -106,23 +106,21 @@ public class JRuleCompiler {
                                 continue;
                             }
 
-                            logger.debug("Attempting to load class from jar file {}: {}", jarItem.getAbsolutePath(),
+                            logDebug("Attempting to load class from jar file {}: {}", jarItem.getAbsolutePath(),
                                     jarEntryName);
                             loadClass(classLoader, className, createInstance);
-
-                            logger.debug("Loaded class from jar: {}", className);
-                        } catch (Exception e) {
+                        } catch (Exception | Error e) {
                             logError(e, "Error loading class from jar file {}: {}", jarItem.getAbsolutePath(),
                                     jarEntryName);
                         }
                     }
-                } catch (Exception e) {
+                } catch (Exception | Error e) {
                     logError(e, "Error loading classes from jarfile {}", jarItem.getAbsolutePath());
                 }
                 // Best effort
             });
         } catch (Exception e) {
-            logError(e, "Error loading classes from jarfile: {}");
+            logError(e, "Error loading classes from jar folder: {}", sourceFolder.getAbsolutePath());
         }
     }
 
@@ -144,6 +142,9 @@ public class JRuleCompiler {
         } catch (ClassNotFoundException e) {
             logDebug("Failed to load class {}: {}", className, e);
             return;
+        } catch (Exception | Error e) {
+            logError(e, "Failed to load class {}", className);
+            return;
         }
 
         logDebug("Loaded class: {}", className);
@@ -155,8 +156,8 @@ public class JRuleCompiler {
                 try {
                     final Object obj = loadedClass.getDeclaredConstructor().newInstance();
                     logDebug("Created instance: {} obj: {}", className, obj);
-                } catch (Exception x) {
-                    logError(x, "Could not create create instance using default constructor: {}", className);
+                } catch (Exception | Error x) {
+                    logError(x, "Could not create instance using default constructor: {}", className);
                 }
             }
         }
@@ -434,7 +435,7 @@ public class JRuleCompiler {
     }
 
     private void logError(Throwable t, String message, Object... parameters) {
-        JRuleLog.error(logger, LOG_NAME_COMPILER, t, message);
+        JRuleLog.error(logger, LOG_NAME_COMPILER, t, message, parameters);
     }
 
     private void logWarn(String message, Object... parameters) {

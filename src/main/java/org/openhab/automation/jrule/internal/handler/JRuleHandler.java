@@ -316,9 +316,9 @@ public class JRuleHandler implements PropertyChangeListener {
         logInfo("Loading rule classes from directory: {}", config.getRulesRootDirectory());
         compiler.loadClassesFromFolder(loader, new File(config.getRulesRootDirectory()), config.getRulesPackage(),
                 true);
-        logger.debug("Loaded rule classes from directory: {}", config.getRulesRootDirectory());
+        logInfo("Loading rule classes from jar directory: {}", config.getJarRulesDirectory());
         compiler.loadClassesFromJar(loader, new File(config.getJarRulesDirectory()), config.getRulesPackage(), true);
-        logger.debug("Finished loading rule classes");
+        logDebug("Finished loading rule classes");
     }
 
     private boolean initializeFolder(String folder) {
@@ -543,30 +543,31 @@ public class JRuleHandler implements PropertyChangeListener {
 
         @Override
         public Class<?> loadClass(String name) throws ClassNotFoundException {
-            try {
-                for (URL url : getURLs()) {
-                    if (url.getProtocol().equals("file")) {
-                        File classFile = new File(url.getFile(),
-                                name.replaceAll("\\.", "/") + JRuleConstants.CLASS_FILE_TYPE);
-                        try (InputStream is = new FileInputStream(classFile)) {
-                            byte[] buf = is.readAllBytes();
-                            return defineClass(name, buf, 0, buf.length);
+            synchronized (getClassLoadingLock(name)) {
+                Class<?> alreadyLoaded = findLoadedClass(name);
+                if (alreadyLoaded != null) {
+                    return alreadyLoaded;
+                }
+                try {
+                    for (URL url : getURLs()) {
+                        if (url.getProtocol().equals("file")) {
+                            File classFile = new File(url.getFile(),
+                                    name.replaceAll("\\.", "/") + JRuleConstants.CLASS_FILE_TYPE);
+                            try (InputStream is = new FileInputStream(classFile)) {
+                                byte[] buf = is.readAllBytes();
+                                return defineClass(name, buf, 0, buf.length);
+                            }
                         }
                     }
+                    return super.loadClass(name);
+                } catch (FileNotFoundException e) {
+                    return super.loadClass(name);
+                } catch (Exception | LinkageError e) {
+                    JRuleLog.warn(logger, LOG_NAME_HANDLER,
+                            "Trouble loading class {} from file system, deferring to parent classloader: {}", name,
+                            e.toString());
+                    return super.loadClass(name);
                 }
-                return super.loadClass(name);
-            } catch (FileNotFoundException e) {
-                return super.loadClass(name);
-            } catch (IOException e) {
-                JRuleLog.warn(logger, LOG_NAME_HANDLER,
-                        "Trouble loading class {} from file system, deferring to parent clasloader: {}", name,
-                        e.toString());
-                return super.loadClass(name);
-            } catch (Exception e) {
-                JRuleLog.warn(logger, LOG_NAME_HANDLER,
-                        "Trouble loading class {} from file system, deferring to parent clasloader: {}", name,
-                        e.toString());
-                return super.loadClass(name);
             }
         }
     }
