@@ -82,6 +82,29 @@ class JRuleRollershutterItemTest extends JRuleItemTestBase {
         verifyEventTypes(testInfo, 3, 0);
     }
 
+    @Test
+    public void testSendCommandIfDifferent(TestInfo testInfo) {
+        JRuleRollershutterItem item = (JRuleRollershutterItem) getJRuleItem();
+        item.sendCommandIfDifferent(40); // state is NULL: sent
+        item.sendCommandIfDifferent(40); // already at 40%: skipped
+        item.sendCommandIfDifferent(new JRulePercentValue(40)); // already at 40%: skipped
+        item.sendCommandIfDifferent(JRuleUpDownValue.UP); // 40% is neither up nor down: sent
+        item.sendCommandIfDifferent(JRuleUpDownValue.UP); // already up: skipped
+        item.sendCommandIfDifferent(0); // up is 0%: skipped
+        verifyEventTypes(testInfo, 0, 2);
+    }
+
+    @Test
+    public void testPostUpdateIfDifferent(TestInfo testInfo) {
+        JRuleRollershutterItem item = (JRuleRollershutterItem) getJRuleItem();
+        item.postUpdateIfDifferent(new JRulePercentValue(40)); // state is NULL: sent
+        item.postUpdateIfDifferent(40); // already at 40%: skipped
+        item.postUpdateIfDifferent(100); // sent
+        item.postUpdateIfDifferent(JRuleUpDownValue.DOWN); // 100% is down: skipped
+        Assertions.assertEquals(100, item.getStateAsPercent().intValue());
+        verifyEventTypes(testInfo, 2, 0);
+    }
+
     @Override
     protected JRuleItem getJRuleItem() {
         return new JRuleInternalRollershutterItem(ITEM_NAME, "Label", "Type", "Id", mock,

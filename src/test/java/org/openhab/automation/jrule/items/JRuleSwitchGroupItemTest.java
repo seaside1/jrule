@@ -16,8 +16,10 @@ import java.util.List;
 
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.TestInfo;
 import org.openhab.automation.jrule.internal.items.JRuleInternalSwitchGroupItem;
 import org.openhab.automation.jrule.rules.value.JRuleOnOffValue;
+import org.openhab.core.library.types.OnOffType;
 
 /**
  * The {@link JRuleSwitchGroupItemTest}
@@ -25,6 +27,19 @@ import org.openhab.automation.jrule.rules.value.JRuleOnOffValue;
  * @author Robert Delbrück - Initial contribution
  */
 class JRuleSwitchGroupItemTest extends JRuleSwitchItemTest {
+    @Test
+    public void testSendCommandIfDifferentChecksMembers(TestInfo testInfo) {
+        JRuleSwitchGroupItem item = (JRuleSwitchGroupItem) getJRuleItem();
+        // The group state says ON, but one member is OFF
+        ohGroupItem.setState(OnOffType.ON);
+        ohItem.setState(OnOffType.ON);
+        ohItem2.setState(OnOffType.OFF);
+        ohItem3.setState(OnOffType.ON);
+        item.sendCommandIfDifferent(JRuleOnOffValue.ON); // a member differs: sent
+        item.sendCommandIfDifferent(JRuleOnOffValue.ON); // all members ON: skipped
+        verifyEventTypes(testInfo, 0, 1);
+    }
+
     @Override
     protected JRuleItem getJRuleItem() {
         return new JRuleInternalSwitchGroupItem(GROUP_NAME, "Label", "Type", "Id", mock, List.of("Lighting", "Inside"));
