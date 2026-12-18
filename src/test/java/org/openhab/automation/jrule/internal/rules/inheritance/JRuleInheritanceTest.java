@@ -18,6 +18,7 @@ import static org.mockito.Mockito.verify;
 
 import java.util.List;
 
+import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestInstance;
@@ -26,6 +27,7 @@ import org.mockito.stubbing.Answer;
 import org.openhab.automation.jrule.internal.engine.JRuleEngine;
 import org.openhab.automation.jrule.internal.rules.JRuleAbstractTest;
 import org.openhab.automation.jrule.rules.event.JRuleEvent;
+import org.openhab.automation.jrule.rules.event.JRuleItemEvent;
 import org.openhab.core.events.Event;
 import org.openhab.core.items.Item;
 import org.openhab.core.items.ItemNotFoundException;
@@ -97,6 +99,56 @@ public class JRuleInheritanceTest extends JRuleAbstractTest {
         JRulePackagePrivateSubclassRules rule = initRule(JRulePackagePrivateSubclassRules.class);
         fireEvents(false, List.of(itemChangeEvent(JRulePackagePrivateBaseRules.ITEM_PACKAGE_PRIVATE_BASE, "1", "2")));
         verify(rule, times(1)).packagePrivateBaseRule(Mockito.any(JRuleEvent.class));
+    }
+
+    @Test
+    public void testInheritedRuleFromGenericBaseClassIsTriggered() {
+        JRuleGenericSubclassRules rule = initRule(JRuleGenericSubclassRules.class);
+        fireEvents(false, List.of(itemChangeEvent(JRuleGenericBaseRules.ITEM_GENERIC_BASE, "1", "2")));
+        verify(rule, times(1)).genericBaseRule(Mockito.any(JRuleItemEvent.class));
+    }
+
+    @Test
+    public void testOverridingGenericMethodReplacesInheritedTriggers() {
+        JRuleGenericSubclassRules rule = initRule(JRuleGenericSubclassRules.class);
+        fireEvents(false, List.of(itemChangeEvent(JRuleGenericBaseRules.ITEM_GENERIC_OVERRIDDEN, "1", "2")));
+        verify(rule, never()).genericOverriddenRule(Mockito.any(JRuleItemEvent.class));
+
+        fireEvents(false, List.of(itemChangeEvent(JRuleGenericSubclassRules.ITEM_GENERIC_OVERRIDING, "1", "2")));
+        verify(rule, times(1)).genericOverriddenRule(Mockito.any(JRuleItemEvent.class));
+    }
+
+    @Test
+    public void testOverridingGenericMethodWithoutAnnotationRemovesRule() {
+        JRuleGenericSubclassRules rule = initRule(JRuleGenericSubclassRules.class);
+        fireEvents(false, List.of(itemChangeEvent(JRuleGenericBaseRules.ITEM_GENERIC_REMOVED, "1", "2")));
+        verify(rule, never()).genericRemovedRule(Mockito.any(JRuleItemEvent.class));
+    }
+
+    @Test
+    public void testRuleInPackagePrivateGenericBaseClass() {
+        JRulePackagePrivateGenericSubclassRules rule = initRule(JRulePackagePrivateGenericSubclassRules.class);
+        fireEvents(false, List
+                .of(itemChangeEvent(JRulePackagePrivateGenericBaseRules.ITEM_PACKAGE_PRIVATE_GENERIC_BASE, "1", "2")));
+        verify(rule, times(1)).packagePrivateGenericBaseRule(Mockito.any(JRuleItemEvent.class));
+    }
+
+    @Test
+    public void testStaticRuleIsTriggered() {
+        JRuleStaticRules.STATIC_RULE_CALLS.set(0);
+        initRule(JRuleStaticRules.class);
+        fireEvents(false, List.of(itemChangeEvent(JRuleStaticRules.ITEM_STATIC, "1", "2")));
+        Assertions.assertEquals(1, JRuleStaticRules.STATIC_RULE_CALLS.get());
+    }
+
+    @Test
+    public void testRulesAreNotInheritedFromConcreteSuperclass() {
+        JRuleConcreteSubclassRules rule = initRule(JRuleConcreteSubclassRules.class);
+        fireEvents(false, List.of(itemChangeEvent(JRuleConcreteBaseRules.ITEM_CONCRETE_BASE, "1", "2")));
+        verify(rule, never()).concreteBaseRule(Mockito.any(JRuleEvent.class));
+
+        fireEvents(false, List.of(itemChangeEvent(JRuleConcreteSubclassRules.ITEM_CONCRETE_SUBCLASS, "1", "2")));
+        verify(rule, times(1)).concreteSubclassRule(Mockito.any(JRuleEvent.class));
     }
 
     private Event itemChangeEvent(String item, String from, String to) {

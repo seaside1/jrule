@@ -1292,10 +1292,16 @@ public class MyOpenhabNotification extends JRule {
 
 Use case: Define reusable abstract rule classes and share them across multiple installations/rule sets.
 
-Rule methods declared in a superclass are registered for every concrete subclass, each with its own rule UID, so the
-same base class can be extended several times. Method annotations are not inherited in Java: if a subclass overrides a
-rule method, only the annotations on the overriding method apply. Override without `@JRuleName` to remove an inherited
-rule from a subclass, or with new trigger annotations to change when it runs.
+Rule methods declared in an abstract superclass are registered for every concrete subclass, each with its own rule UID
+(`<subclass>.<method>`, for example `Site1ThingMonitoring.thingWentOffline`), so the same base class can be extended
+several times. The rule name comes from `@JRuleName` on the base class method, so all subclasses show the same name in
+the openHAB UI: tell them apart by the UID. Likewise, the source of commands and updates sent from an inherited rule
+method (`JRuleItemEvent.getSource()`) names the class that declares the method, not the subclass.
+
+Method annotations are not inherited in Java: if a subclass overrides a rule method, only the annotations on the
+overriding method apply. Override without `@JRuleName` to remove an inherited rule from a subclass, or with new trigger
+annotations to change when it runs. Rules are not inherited from a concrete superclass: it is a rule class of its own
+and registers its rules itself.
 
 ```java
 package org.openhab.automation.jrule.rules.user;
