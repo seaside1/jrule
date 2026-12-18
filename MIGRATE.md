@@ -48,7 +48,7 @@
 
 ->
 
-<code>@JRuleWhenCronTrigger(cron = "_/5_ ****")</code>
+<code>@JRuleWhenCronTrigger(cron = "\*/5 \* \* \* \* \*")</code>
 
 ### Time
 

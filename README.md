@@ -79,13 +79,13 @@ Beta, still major changes.
 
 # Getting started
 
-1. Install the addon by either
+1\. Install the addon by either
 
 - copying the `org.openhab.automation.jrule-4.x.x-BETAX.jar`
   from <https://github.com/seaside1/jrule/releases> to openhab-addons folder
 - or by installing form openHAB Addon Marketplace.
 
-1. Create rules by either
+2\. Create rules by either
 
 - clone <https://github.com/seaside1/jrule-user> and use as a template rule project.
 - or provide Java source files directly in the `/etc/automation/jrule/rules/org/openhab/automation/jrule/rules/user/` on
@@ -241,11 +241,11 @@ whereby gt, gte, lt, lte just working with numeric Items
 
 Logging from rule can be done in 3 different ways
 
-1. Not specifying anything will result in the usage of JRuleName as prefix when calling JRule.logInfo/Debug/Error etc.
+1\. Not specifying anything will result in the usage of JRuleName as prefix when calling JRule.logInfo/Debug/Error etc.
    See Example 20
-1. Overriding method JRule.getRuleLogName will result in the same log prefix for all rules defined in that file. See
+2\. Overriding method JRule.getRuleLogName will result in the same log prefix for all rules defined in that file. See
    Example 21
-1. Specifically add dependency on log4j and define your own logger to do logging
+3\. Specifically add dependency on log4j and define your own logger to do logging
 
 ### Other annotations
 
