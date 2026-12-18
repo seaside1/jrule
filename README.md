@@ -243,8 +243,10 @@ Logging from rule can be done in 3 different ways
 
 1\. Not specifying anything will result in the usage of JRuleName as prefix when calling JRule.logInfo/Debug/Error etc.
    See Example 20
+
 2\. Overriding method JRule.getRuleLogName will result in the same log prefix for all rules defined in that file. See
    Example 21
+
 3\. Specifically add dependency on log4j and define your own logger to do logging
 
 ### Other annotations
