@@ -37,6 +37,7 @@ public class JRuleTimerTestRules extends JRule {
     public static final String RESCHEDULING_TIMER = "rescheduling-timer";
     public static final String TIMER_INVOKED_BY_NAME = "invoked-by-name-timer";
     public static final String LONG_LOCK = "long-lock";
+    public static final String REPLACED_TIMER = "replaced-timer";
     public static final String TARGET_ITEM_REPEATING = "repeating";
     public static final String TARGET_ITEM_REPEATING_WITH_NAME = "repeating-with-name";
     public static final String TARGET_ITEM_REPEATING_WITH_NAME_REPLACED = "repeating-with-name-replaced";
@@ -195,6 +196,20 @@ public class JRuleTimerTestRules extends JRule {
         JRuleStringItem stringItem = JRuleStringItem.forName(TARGET_ITEM);
         // scheduled far out and deliberately not invoked here - the test looks it up and invokes it
         createTimer(TIMER_INVOKED_BY_NAME, Duration.ofHours(1), t -> stringItem.sendCommand("invoked by name"));
+    }
+
+    @JRuleName("Rule name")
+    @JRuleWhenItemChange(item = TRIGGER_ITEM, to = "invoke-old-handle")
+    public void testInvokeOldHandle() {
+        JRuleStringItem stringItem = JRuleStringItem.forName(TARGET_ITEM);
+        JRuleTimerHandler.JRuleTimer oldTimer = createTimer(REPLACED_TIMER, Duration.ofHours(1), t -> {
+        });
+        // cancels oldTimer and registers a successor under the same name
+        createOrReplaceTimer(REPLACED_TIMER, Duration.ofHours(1), t -> {
+        });
+        // oldTimer is done (cancelled), so invoking it retires it - but it must not take the successor along
+        oldTimer.invoke();
+        stringItem.sendCommand("successor running: " + isTimerRunning(REPLACED_TIMER));
     }
 
     @JRuleName("Rule name")

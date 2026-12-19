@@ -289,9 +289,13 @@ public class JRuleTimerHandler {
          * Running it on the caller's thread would tear down the caller's context along with it.
          * <p>
          * Exceptions from the function are logged and not rethrown, exactly as on the scheduled path. A timer that
-         * has already been cancelled is counted as done, so invoking it also retires it.
+         * has already been cancelled is counted as done, so invoking it also retires it. Only this instance is
+         * retired: a newer timer registered under the same name stays registered.
          *
          * @return this timer
+         * @throws JRuleRuntimeException if the timer has no function (a time lock), or if the calling thread is
+         *             interrupted while waiting; the function may then still be running, and the thread's interrupt
+         *             flag stays set
          */
         public JRuleTimerHandler.JRuleTimer invoke() {
             if (this.function == null) {
@@ -303,6 +307,9 @@ public class JRuleTimerHandler {
                 executorService.submit(() -> invokeTimerInternal(this, this.function)).get();
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
+                // do not return as if the function had finished: it may still be running on the timer thread
+                throw new JRuleRuntimeException(
+                        String.format("Interrupted while waiting for timer '%s' to finish", this.name), e);
             } catch (ExecutionException e) {
                 JRuleLog.error(logger, getLogName(), "Error invoking timer '{}': {}", this.name,
                         ExceptionUtils.getStackTrace(e.getCause()));

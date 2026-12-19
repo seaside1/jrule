@@ -242,6 +242,50 @@ public class JRuleTimerTest extends JRuleAbstractTest {
         assertTrue(eventPublisher.hasCommandEvent(JRuleTimerTestRules.TARGET_ITEM, "invoked by name"));
     }
 
+    /**
+     * Invoking a stale handle retires that handle only, not a newer timer registered under the same name.
+     */
+    @Test
+    public void testInvokeOldHandleKeepsSuccessor() throws ItemNotFoundException {
+        JRuleTimerTestRules rule = initRule(JRuleTimerTestRules.class);
+        registerItem(new StringItem(JRuleTimerTestRules.TARGET_ITEM), UnDefType.UNDEF);
+        registerItem(new StringItem(JRuleTimerTestRules.TRIGGER_ITEM), UnDefType.UNDEF);
+
+        JRuleItemRegistry.get(JRuleTimerTestRules.TARGET_ITEM, TargetItem.class);
+        fireEvents(false, List.of(itemChangeEvent(JRuleTimerTestRules.TRIGGER_ITEM, "nothing", "invoke-old-handle")));
+        verify(rule, times(1)).testInvokeOldHandle();
+
+        assertTrue(eventPublisher.hasCommandEvent(JRuleTimerTestRules.TARGET_ITEM, "successor running: true"));
+        assertEquals(1, JRuleTimerHandler.get().getTimers(JRuleTimerTestRules.REPLACED_TIMER).size(),
+                "the successor has to stay registered");
+    }
+
+    /**
+     * An interrupted caller must not get a normal return, as if the function had finished.
+     */
+    @Test
+    public void testInvokeInterrupted() throws ItemNotFoundException {
+        JRuleTimerTestRules rule = initRule(JRuleTimerTestRules.class);
+        registerItem(new StringItem(JRuleTimerTestRules.TARGET_ITEM), UnDefType.UNDEF);
+        registerItem(new StringItem(JRuleTimerTestRules.TRIGGER_ITEM), UnDefType.UNDEF);
+
+        JRuleItemRegistry.get(JRuleTimerTestRules.TARGET_ITEM, TargetItem.class);
+        fireEvents(false, List.of(itemChangeEvent(JRuleTimerTestRules.TRIGGER_ITEM, "nothing", "invoke-by-name")));
+        verify(rule, times(1)).testInvokeTimerByName();
+        JRuleTimerHandler.JRuleTimer timer = JRuleTimerHandler.get()
+                .getTimers(JRuleTimerTestRules.TIMER_INVOKED_BY_NAME).get(0);
+
+        Thread.currentThread().interrupt();
+        try {
+            JRuleRuntimeException e = Assertions.assertThrows(JRuleRuntimeException.class, timer::invoke);
+            assertTrue(e.getCause() instanceof InterruptedException, String.valueOf(e.getCause()));
+            assertTrue(Thread.currentThread().isInterrupted(), "interrupt flag has to stay set");
+        } finally {
+            // do not leak the interrupt into the next test
+            Thread.interrupted();
+        }
+    }
+
     @Test
     public void testInvokeRejectsTimeLock() throws ItemNotFoundException {
         JRuleTimerTestRules rule = initRule(JRuleTimerTestRules.class);
