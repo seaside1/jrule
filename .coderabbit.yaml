@@ -1,0 +1,58 @@
+# yaml-language-server: $schema=https://coderabbit.ai/integrations/schema.v2.json
+# CodeRabbit AI code review configuration.
+# Docs: https://docs.coderabbit.ai/reference/configuration
+language: en-US
+
+reviews:
+  profile: chill
+  request_changes_workflow: false
+  high_level_summary: true
+  poem: false
+  review_status: true
+  collapse_walkthrough: true
+  auto_review:
+    enabled: true
+    drafts: false
+    base_branches:
+      - main
+  path_filters:
+    - "!target/**"
+    - "!img/**"
+    - "!**/*.png"
+    - "!src/main/history/**"
+  path_instructions:
+    - path: "src/main/java/**/*.java"
+      instructions: |
+        JRule is an openHAB automation add-on written in Java 21 against the openHAB 5.x core APIs,
+        running inside an OSGi (Apache Felix/Karaf) container. Pay particular attention to:
+        - Thread safety in the rule engine, timers and event handling (rules run concurrently).
+        - Handling of UNDEF and NULL item states and other null values.
+        - OSGi class loading and dynamic compilation of user rules.
+        - File path handling that must also work on Windows.
+        - Backwards compatibility of the public API in the `rules`, `items`, `things` and `actions` packages,
+          since users compile their own rules against it.
+    - path: "src/main/resources/templates/**/*.ftlh"
+      instructions: |
+        FreeMarker templates that generate Java source code for items, things and actions.
+        Check that the generated code is valid Java (identifiers, escaping, imports) for all inputs.
+    - path: "src/test/**"
+      instructions: |
+        JUnit 5 tests, including Testcontainers-based integration tests against a real openHAB instance.
+        Flag timing-dependent assertions and fixed sleeps that are likely to make tests flaky.
+    - path: "**/*.md"
+      instructions: |
+        User documentation. Check that code examples match the current public API and annotations.
+  tools:
+    pmd:
+      enabled: true
+    gitleaks:
+      enabled: true
+    markdownlint:
+      enabled: true
+    actionlint:
+      enabled: true
+    yamllint:
+      enabled: true
+
+chat:
+  auto_reply: true
