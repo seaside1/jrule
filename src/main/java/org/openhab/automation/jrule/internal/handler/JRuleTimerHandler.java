@@ -323,7 +323,7 @@ public class JRuleTimerHandler {
                 throw new JRuleRuntimeException(
                         String.format("Timer '%s' has no execution context, it cannot be invoked", this.name));
             }
-            if (RUNNING_TIMER.get() == this) {
+            if (this.equals(RUNNING_TIMER.get())) {
                 // each nested call would block one more pool thread on the next, without end
                 throw new JRuleRuntimeException(
                         String.format("Timer '%s' cannot be invoked from its own function", this.name));
