@@ -17,6 +17,7 @@ import java.io.FilenameFilter;
 import java.io.IOException;
 import java.lang.reflect.Modifier;
 import java.net.MalformedURLException;
+import java.net.URI;
 import java.net.URL;
 import java.nio.file.FileVisitOption;
 import java.nio.file.Files;
@@ -34,6 +35,7 @@ import java.util.jar.JarEntry;
 import java.util.jar.JarFile;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
+import java.util.stream.StreamSupport;
 
 import javax.tools.Diagnostic;
 import javax.tools.DiagnosticCollector;
@@ -120,15 +122,17 @@ public class JRuleCompiler {
         }
     }
 
-    private String relativePathToFullClassname(String path) {
+    static String relativePathToFullClassname(String path) {
         if (path.endsWith(JRuleConstants.CLASS_FILE_TYPE)) {
             path = path.substring(0, path.lastIndexOf(JRuleConstants.CLASS_FILE_TYPE));
         }
+        // Accept both separators: jar entries use '/', file system paths use '\' on Windows
+        path = path.replace('\\', '/');
         if (path.startsWith("/")) {
             path = path.substring(1);
         }
 
-        return path.replaceAll("/", ".");
+        return path.replace('/', '.');
     }
 
     public void loadClass(ClassLoader classLoader, String className, boolean createInstance) {
@@ -162,15 +166,17 @@ public class JRuleCompiler {
     public void loadClassesFromFolder(ClassLoader classLoader, File rootFolder, String onlyInRootPackage,
             boolean createInstance) {
 
-        String rootFolderPath = rootFolder.getAbsolutePath();
+        Path rootPath = rootFolder.toPath();
 
         List<String> classFiles = new ArrayList<>();
 
-        try (Stream<Path> walk = Files.walk(rootFolder.toPath(), FileVisitOption.FOLLOW_LINKS)) {
+        try (Stream<Path> walk = Files.walk(rootPath, FileVisitOption.FOLLOW_LINKS)) {
             classFiles = walk.filter(p -> !Files.isDirectory(p))
                     .filter(f -> f.getFileName().toString().endsWith(JRuleConstants.CLASS_FILE_TYPE))
-                    .map(e -> e.toAbsolutePath().toString().replace(rootFolderPath, ""))
-                    .map(this::relativePathToFullClassname).filter(e -> e.startsWith(onlyInRootPackage))
+                    // Join the name elements with '/', so the result does not depend on the platform separator
+                    .map(p -> StreamSupport.stream(rootPath.relativize(p).spliterator(), false).map(Path::toString)
+                            .collect(Collectors.joining("/")))
+                    .map(JRuleCompiler::relativePathToFullClassname).filter(e -> e.startsWith(onlyInRootPackage))
                     .collect(Collectors.toList());
         } catch (IOException e) {
             logError(e, "Error loading classes in {} due to {}", rootFolder.getAbsolutePath());
@@ -288,25 +294,28 @@ public class JRuleCompiler {
         return getOpenHABJar(ORG_OPENHAB_CORE_THING);
     }
 
-    private Optional<String> getOpenHABJar(String jarPrefix) {
-        if (!System.getProperties().containsKey(PROPERTY_KARAF_HOME_URI)
-                && !System.getProperties().containsKey(PROPERTY_KARAF_DEFAULT_REPOSITORY)) {
-            logWarn("required system properties does not exist [{}]",
-                    !System.getProperties().containsKey(PROPERTY_KARAF_HOME_URI) ? PROPERTY_KARAF_HOME_URI
-                            : PROPERTY_KARAF_DEFAULT_REPOSITORY);
+    Optional<String> getOpenHABJar(String jarPrefix) {
+        String karafHomeUri = System.getProperty(PROPERTY_KARAF_HOME_URI);
+        String karafDefaultRepository = System.getProperty(PROPERTY_KARAF_DEFAULT_REPOSITORY);
+        if (karafHomeUri == null || karafDefaultRepository == null) {
+            logWarn("required system property does not exist [{}]",
+                    karafHomeUri == null ? PROPERTY_KARAF_HOME_URI : PROPERTY_KARAF_DEFAULT_REPOSITORY);
             return Optional.empty();
         }
-        String openhabJars = System.getProperty(PROPERTY_KARAF_HOME_URI).replace("file:", "")
-                + System.getProperty(PROPERTY_KARAF_DEFAULT_REPOSITORY);
-        logDebug("Openhab Jars path: {}", openhabJars);
         Optional<String> coreJarPath;
-
-        try (Stream<Path> stream = Files.walk(Paths.get(openhabJars))) {
-            coreJarPath = stream.filter(path -> path.getFileName().toString().endsWith(JRuleConstants.JAR_FILE_TYPE))
-                    .filter(path -> path.getFileName().toString().startsWith(jarPrefix))
-                    .map(path -> path.toFile().getAbsolutePath()).findFirst();
-        } catch (IOException e) {
-            logError(e, "Failed to get CoreJar");
+        try {
+            // karaf.home.uri is a URI (file:/C:/Program%20Files/openhab/ on Windows): convert it, do not strip
+            // the scheme, or the path keeps its leading slash and its escapes
+            Path openhabJars = Paths.get(URI.create(karafHomeUri)).resolve(karafDefaultRepository);
+            logDebug("Openhab Jars path: {}", openhabJars);
+            try (Stream<Path> stream = Files.walk(openhabJars)) {
+                coreJarPath = stream
+                        .filter(path -> path.getFileName().toString().endsWith(JRuleConstants.JAR_FILE_TYPE))
+                        .filter(path -> path.getFileName().toString().startsWith(jarPrefix))
+                        .map(path -> path.toFile().getAbsolutePath()).findFirst();
+            }
+        } catch (IOException | RuntimeException e) {
+            logError(e, "Failed to get CoreJar from {}{}", karafHomeUri, karafDefaultRepository);
             return Optional.empty();
         }
         return coreJarPath;

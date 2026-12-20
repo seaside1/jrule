@@ -521,7 +521,7 @@ public class JRuleHandler implements PropertyChangeListener {
         JRuleLog.error(logger, LOG_NAME_HANDLER, message, parameters);
     }
 
-    private static class JRuleClassLoader extends URLClassLoader {
+    static class JRuleClassLoader extends URLClassLoader {
         private final static Logger logger = LoggerFactory.getLogger(JRuleClassLoader.class);
 
         public JRuleClassLoader(URL[] urls, @Nullable ClassLoader parent) {
@@ -538,8 +538,10 @@ public class JRuleHandler implements PropertyChangeListener {
                 try {
                     for (URL url : getURLs()) {
                         if (url.getProtocol().equals("file")) {
-                            File classFile = new File(url.getFile(),
-                                    name.replaceAll("\\.", "/") + JRuleConstants.CLASS_FILE_TYPE);
+                            // url.getFile() keeps URL escapes (%20) and a leading slash before the Windows drive
+                            // letter, so convert the URL to a file instead
+                            File classFile = new File(new File(url.toURI()),
+                                    name.replace('.', File.separatorChar) + JRuleConstants.CLASS_FILE_TYPE);
                             try (InputStream is = new FileInputStream(classFile)) {
                                 byte[] buf = is.readAllBytes();
                                 return defineClass(name, buf, 0, buf.length);
