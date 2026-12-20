@@ -174,9 +174,10 @@ public abstract class JRuleItemTestBase {
 
     protected void verifyEventTypes(TestInfo testInfo, int wantedStateCalls, int wantedCommandCalls) {
         if (testInfo.getTestClass().orElseThrow().getSimpleName().contains("GroupItem")) {
+            // State updates go to the group and to every (sub)group and member: group, 2 items, subgroup, sub item.
+            // Commands only go to the group, openHAB forwards them to the members.
             Mockito.verify(eventPublisher, Mockito.times(wantedStateCalls * 5)).post(Mockito.any(ItemStateEvent.class));
-            Mockito.verify(eventPublisher, Mockito.times(wantedCommandCalls * 5))
-                    .post(Mockito.any(ItemCommandEvent.class));
+            Mockito.verify(eventPublisher, Mockito.times(wantedCommandCalls)).post(Mockito.any(ItemCommandEvent.class));
         } else {
             Mockito.verify(eventPublisher, Mockito.times(wantedStateCalls)).post(Mockito.any(ItemStateEvent.class));
             Mockito.verify(eventPublisher, Mockito.times(wantedCommandCalls)).post(Mockito.any(ItemCommandEvent.class));

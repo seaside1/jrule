@@ -38,9 +38,15 @@ public interface JRuleGroupItem<I extends JRuleItem> extends JRuleItem {
         return JRuleEventHandler.get().getGroupMemberItems(getName(), recursive).stream().collect(Collectors.toSet());
     }
 
+    /**
+     * Sends the command to the group only. openHAB forwards a group command to every member itself (recursively
+     * through subgroups), so sending it to the members here as well would deliver it more than once. State updates
+     * are different: openHAB does not forward them, which is why the postUpdate methods update the members too.
+     *
+     * @param command command to send to the group
+     */
     default void sendUncheckedCommand(JRuleValue command) {
         JRuleEventHandler.get().sendCommand(getName(), command);
-        JRuleEventHandler.get().getGroupMemberItems(getName(), false).forEach(i -> i.sendUncheckedCommand(command));
     }
 
     default void postUncheckedUpdate(JRuleValue state) {
