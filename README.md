@@ -316,6 +316,10 @@ The `create*Timer` methods return a `JRuleTimer`, which carries a few methods of
 | `rescheduleTimer`       | Replace this timer with a new delay                                               |
 | `invoke`                | Run the callback now instead of waiting for the delay, leaving the schedule alone |
 
+`invoke` does nothing (apart from logging a warning) on a timer that has been cancelled. Since the scheduled callback
+is left in place, invoking a timer shortly before it is due can run the callback twice at the same time, so a callback
+that is meant to be invoked has to be thread-safe. A callback must not invoke its own timer.
+
 ## GUI support
 
 Rules are registered in the rule registry:

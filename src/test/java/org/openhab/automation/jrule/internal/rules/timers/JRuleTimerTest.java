@@ -18,6 +18,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 
+import java.time.Duration;
 import java.util.List;
 
 import org.junit.jupiter.api.Assertions;
@@ -243,7 +244,8 @@ public class JRuleTimerTest extends JRuleAbstractTest {
     }
 
     /**
-     * Invoking a stale handle retires that handle only, not a newer timer registered under the same name.
+     * Invoking a stale (cancelled) handle neither runs its function nor touches a newer timer registered under the
+     * same name.
      */
     @Test
     public void testInvokeOldHandleKeepsSuccessor() throws ItemNotFoundException {
@@ -255,9 +257,70 @@ public class JRuleTimerTest extends JRuleAbstractTest {
         fireEvents(false, List.of(itemChangeEvent(JRuleTimerTestRules.TRIGGER_ITEM, "nothing", "invoke-old-handle")));
         verify(rule, times(1)).testInvokeOldHandle();
 
+        assertFalse(eventPublisher.hasCommandEvent(JRuleTimerTestRules.TARGET_ITEM, "old handle invoked"));
         assertTrue(eventPublisher.hasCommandEvent(JRuleTimerTestRules.TARGET_ITEM, "successor running: true"));
         assertEquals(1, JRuleTimerHandler.get().getTimers(JRuleTimerTestRules.REPLACED_TIMER).size(),
                 "the successor has to stay registered");
+    }
+
+    /**
+     * Whoever cancelled a timer meant its function not to run any more, invoke() included.
+     */
+    @Test
+    public void testInvokeCancelledTimerDoesNothing() throws ItemNotFoundException {
+        JRuleTimerTestRules rule = initRule(JRuleTimerTestRules.class);
+        registerItem(new StringItem(JRuleTimerTestRules.TARGET_ITEM), UnDefType.UNDEF);
+        registerItem(new StringItem(JRuleTimerTestRules.TRIGGER_ITEM), UnDefType.UNDEF);
+
+        JRuleItemRegistry.get(JRuleTimerTestRules.TARGET_ITEM, TargetItem.class);
+        fireEvents(false, List.of(itemChangeEvent(JRuleTimerTestRules.TRIGGER_ITEM, "nothing", "invoke-cancelled")));
+        verify(rule, times(1)).testInvokeCancelledTimer();
+
+        assertTrue(
+                eventPublisher.hasCommandEvent(JRuleTimerTestRules.TARGET_ITEM, "invoke on cancelled timer returned"));
+        assertFalse(eventPublisher.hasCommandEvent(JRuleTimerTestRules.TARGET_ITEM, "cancelled timer invoked"));
+        // cancelling through the handle has to retire the timer, or cancelled timers pile up in the registry
+        assertTrue(JRuleTimerHandler.get().getTimers(JRuleTimerTestRules.CANCELLED_TIMER).isEmpty(),
+                "a cancelled timer must not stay registered");
+    }
+
+    /**
+     * A function invoking its own timer would block one pool thread after the other without end.
+     */
+    @Test
+    public void testInvokeFromOwnFunctionIsRejected() throws ItemNotFoundException {
+        JRuleTimerTestRules rule = initRule(JRuleTimerTestRules.class);
+        registerItem(new StringItem(JRuleTimerTestRules.TARGET_ITEM), UnDefType.UNDEF);
+        registerItem(new StringItem(JRuleTimerTestRules.TRIGGER_ITEM), UnDefType.UNDEF);
+
+        JRuleItemRegistry.get(JRuleTimerTestRules.TARGET_ITEM, TargetItem.class);
+        fireEvents(false, List.of(itemChangeEvent(JRuleTimerTestRules.TRIGGER_ITEM, "nothing", "invoke-self")));
+        verify(rule, times(1)).testSelfInvokingTimer();
+
+        JRuleTimerHandler.get().getTimers(JRuleTimerTestRules.SELF_INVOKING_TIMER).get(0).invoke();
+
+        assertTrue(eventPublisher.hasCommandEvent(JRuleTimerTestRules.TARGET_ITEM, "self invoke rejected"));
+        assertFalse(eventPublisher.hasCommandEvent(JRuleTimerTestRules.TARGET_ITEM, "self invoke returned"));
+    }
+
+    /**
+     * A timer created outside a rule thread can end up without an execution context. invoke() has to say so instead
+     * of failing with a NullPointerException.
+     */
+    @Test
+    public void testInvokeWithoutContextIsRejected() {
+        String name = "timer-without-context";
+        // the test thread carries no execution context, and createRepeatingTimer does not need one
+        JRuleTimerHandler.JRuleTimer timer = JRuleTimerHandler.get().createRepeatingTimer(name, Duration.ofHours(1), 1,
+                t -> {
+                }, null);
+        try {
+            JRuleRuntimeException e = Assertions.assertThrows(JRuleRuntimeException.class, timer::invoke);
+            assertTrue(e.getMessage().contains("no execution context"), e.getMessage());
+        } finally {
+            timer.cancel();
+        }
+        assertTrue(JRuleTimerHandler.get().getTimers(name).isEmpty(), "a cancelled timer must not stay registered");
     }
 
     /**

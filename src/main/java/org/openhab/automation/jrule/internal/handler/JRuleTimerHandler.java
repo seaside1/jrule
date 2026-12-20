@@ -60,6 +60,9 @@ public class JRuleTimerHandler {
         return INSTANCE;
     }
 
+    // the timer whose function the current thread is running, so invoke() can catch a function invoking itself
+    private static final ThreadLocal<JRuleTimer> RUNNING_TIMER = new ThreadLocal<>();
+
     private final CopyOnWriteArrayList<JRuleTimer> timers = new CopyOnWriteArrayList<>();
 
     private JRuleTimerHandler() {
@@ -73,12 +76,10 @@ public class JRuleTimerHandler {
     }
 
     public synchronized boolean cancelTimer(@Nullable String timerName) {
-        getTimers(timerName).forEach(JRuleTimer::cancel);
-        try {
-            return getTimers(timerName).size() > 0;
-        } finally {
-            removeTimer(timerName);
-        }
+        // look them up first: cancel() retires each timer, so they are gone from the registry afterwards
+        List<JRuleTimer> cancelled = getTimers(timerName);
+        cancelled.forEach(JRuleTimer::cancel);
+        return !cancelled.isEmpty();
     }
 
     public synchronized boolean isTimerRunning(String timerName) {
@@ -165,6 +166,7 @@ public class JRuleTimerHandler {
 
     private void invokeTimerInternal(JRuleTimer timer, Consumer<JRuleTimer> runnable) {
         try {
+            RUNNING_TIMER.set(timer);
             JRule.JRULE_EXECUTION_CONTEXT.set(new JRuleLocalTimerExecutionContext(timer.context, timer.name));
             JRuleLog.debug(logger, timer.context.getLogName(), "Invoking timer from context: {}", timer.context);
 
@@ -176,6 +178,7 @@ public class JRuleTimerHandler {
         } catch (IllegalArgumentException | SecurityException e) {
             JRuleLog.error(logger, timer.context.getLogName(), "Error {}", ExceptionUtils.getStackTrace(e));
         } finally {
+            RUNNING_TIMER.remove();
             Arrays.stream(timer.context.getLoggingTags()).forEach(MDC::remove);
             MDC.remove(JRuleEngine.MDC_KEY_RULE);
             MDC.remove(JRuleEngine.MDC_KEY_TIMER);
@@ -234,6 +237,9 @@ public class JRuleTimerHandler {
             logger.debug("before: {}", futures);
             this.futures.forEach(future -> future.cancel(false));
             logger.debug("after: {}", futures);
+            // a cancelled timer never fires again, so nothing else would retire it. Remove only this instance: a
+            // newer timer registered under the same name has to stay registered
+            timers.remove(this);
         }
 
         public String getLogName() {
@@ -288,20 +294,39 @@ public class JRuleTimerHandler {
          * context - the same one the scheduled invocation gets - and that context is torn down again afterwards.
          * Running it on the caller's thread would tear down the caller's context along with it.
          * <p>
-         * Exceptions from the function are logged and not rethrown, exactly as on the scheduled path. A timer that
-         * has already been cancelled is counted as done, so invoking it also retires it. Only this instance is
-         * retired: a newer timer registered under the same name stays registered.
+         * A timer that has been cancelled is not invoked: its function does not run, and a warning is logged instead.
+         * A timer that has already fired can still be invoked. Exceptions from the function are logged and not
+         * rethrown, exactly as on the scheduled path.
+         * <p>
+         * The function is not serialized against the scheduled invocation: invoking a timer shortly before it is due
+         * can run the function twice at the same time, on two threads. A function that is meant to be invoked has to
+         * be safe to run concurrently with itself.
          *
          * @return this timer
-         * @throws JRuleRuntimeException if the timer has no function (a time lock), or if the calling thread is
-         *             interrupted while waiting; the function may then still be running, and the thread's interrupt
-         *             flag stays set
+         * @throws JRuleRuntimeException if the timer has no function (a time lock), has no execution context, is
+         *             invoked from its own function, or if the calling thread is interrupted while waiting; the
+         *             function may then still be running, and the thread's interrupt flag stays set
          */
         public JRuleTimerHandler.JRuleTimer invoke() {
             if (this.function == null) {
                 // time locks are registered as timers without a function, see getTimeLock
                 throw new JRuleRuntimeException(
                         String.format("Timer '%s' has no function to invoke, time locks cannot be invoked", this.name));
+            }
+            if (isCancelled()) {
+                // whoever cancelled it meant its function not to run any more
+                JRuleLog.warn(logger, this.name, "Timer '{}' has been cancelled, not invoking it", this.name);
+                return this;
+            }
+            if (this.context == null) {
+                // invokeTimerInternal runs the function under this context and cannot do without it
+                throw new JRuleRuntimeException(
+                        String.format("Timer '%s' has no execution context, it cannot be invoked", this.name));
+            }
+            if (RUNNING_TIMER.get() == this) {
+                // each nested call would block one more pool thread on the next, without end
+                throw new JRuleRuntimeException(
+                        String.format("Timer '%s' cannot be invoked from its own function", this.name));
             }
             try {
                 executorService.submit(() -> invokeTimerInternal(this, this.function)).get();
@@ -311,7 +336,7 @@ public class JRuleTimerHandler {
                 throw new JRuleRuntimeException(
                         String.format("Interrupted while waiting for timer '%s' to finish", this.name), e);
             } catch (ExecutionException e) {
-                JRuleLog.error(logger, getLogName(), "Error invoking timer '{}': {}", this.name,
+                JRuleLog.error(logger, this.name, "Error invoking timer '{}': {}", this.name,
                         ExceptionUtils.getStackTrace(e.getCause()));
             }
             return this;
@@ -319,6 +344,11 @@ public class JRuleTimerHandler {
 
         public boolean isDone() {
             return futures.stream().allMatch(CompletableFuture::isDone);
+        }
+
+        private boolean isCancelled() {
+            // a repeating timer cancelled part way through has fired futures besides the cancelled ones
+            return futures.stream().anyMatch(CompletableFuture::isCancelled);
         }
     }
 }
