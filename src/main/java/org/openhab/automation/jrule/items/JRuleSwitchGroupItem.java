@@ -47,7 +47,6 @@ public interface JRuleSwitchGroupItem extends JRuleSwitchItem, JRuleGroupItem<JR
 
     default void sendCommand(JRuleOnOffValue command) {
         JRuleEventHandler.get().sendCommand(getName(), command);
-        JRuleEventHandler.get().getGroupMemberItems(getName(), false).forEach(i -> i.sendUncheckedCommand(command));
     }
 
     default void postUpdate(JRuleOnOffValue state) {
@@ -57,8 +56,6 @@ public interface JRuleSwitchGroupItem extends JRuleSwitchItem, JRuleGroupItem<JR
 
     default void sendCommand(boolean command) {
         JRuleEventHandler.get().sendCommand(getName(), JRuleOnOffValue.valueOf(command));
-        JRuleEventHandler.get().getGroupMemberItems(getName(), false)
-                .forEach(i -> i.sendUncheckedCommand(JRuleOnOffValue.valueOf(command)));
     }
 
     default void postUpdate(boolean state) {
