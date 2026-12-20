@@ -49,6 +49,7 @@
     + [Example 45 - Getting the timestamp of the previous state update/change when a state change event occurred](#example-45---getting-the-timestamp-of-the-previous-state-update-change-when-a-state-change-event-occurred)
     + [Example 46 - Getting the source that triggered the event](#example-46---getting-the-source-that-triggered-the-event)
     + [Example 47 - Send a push-notification through myOpenhab module action](#example-47---send-a-push-notification-through-myopenhab-module-action)
+    + [Example 48 - Rule inheritance](#example-48---rule-inheritance)
     
 
 ### Example 1 - Invoke another item Switch from rule
@@ -1290,6 +1291,77 @@ public class MyOpenhabNotification extends JRule {
     @JRuleWhenThingTrigger(to = JRuleThingStatus.ONLINE)
     public void notifyAboutOnlineThing(JRuleEvent event) {
         notificationSendExtendedBroadcastNotification("a thing went online", "lightbulb", "info");
+    }
+}
+```
+
+### Example 48 - Rule inheritance
+
+Use case: Define reusable abstract rule classes and share them across multiple installations/rule sets.
+
+Rule methods declared in an abstract superclass are registered for every concrete subclass, each with its own rule UID
+(`<subclass>.<method>`, for example `Site1ThingMonitoring.thingWentOffline`), so the same base class can be extended
+several times. The rule name comes from `@JRuleName` on the base class method, so all subclasses show the same name in
+the openHAB UI: tell them apart by the UID. Likewise, the source of commands and updates sent from an inherited rule
+method (`JRuleItemEvent.getSource()`) names the class that declares the method, not the subclass.
+
+Method annotations are not inherited in Java: if a subclass overrides a rule method, only the annotations on the
+overriding method apply. Override without `@JRuleName` to remove an inherited rule from a subclass, or with new trigger
+annotations to change when it runs. Rules are not inherited from a concrete superclass: it is a rule class of its own
+and registers its rules itself.
+
+```java
+package org.openhab.automation.jrule.rules.user;
+
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
+
+import org.openhab.automation.jrule.rules.JRule;
+import org.openhab.automation.jrule.rules.JRuleName;
+import org.openhab.automation.jrule.rules.JRuleWhenThingTrigger;
+import org.openhab.automation.jrule.rules.event.JRuleThingEvent;
+import org.openhab.automation.jrule.things.JRuleThingStatus;
+
+public abstract class AbstractThingMonitoringRule extends JRule {
+
+    private final Set<String> ignoredThings = ConcurrentHashMap.newKeySet();
+
+    protected void addIgnoredThing(String thingUID) {
+        ignoredThings.add(thingUID);
+    }
+
+    @JRuleName("Device monitoring - Log things going offline")
+    @JRuleWhenThingTrigger(from = JRuleThingStatus.ONLINE)
+    public void thingWentOffline(JRuleThingEvent thingEvent) {
+        if (!ignoredThings.contains(thingEvent.getThing())) {
+            logWarn("Thing {} went offline: {}", thingEvent.getThing(), thingEvent.getStatus());
+        }
+    }
+}
+```
+
+```java
+package org.openhab.automation.jrule.rules.user;
+
+import org.openhab.automation.jrule.generated.things.JRuleThings;
+
+// Concrete class for site 1 (separate file)
+public class Site1ThingMonitoring extends AbstractThingMonitoringRule {
+    public Site1ThingMonitoring() {
+        addIgnoredThing(JRuleThings.my_tv_that_is_offline_when_switched_off.getThingUID());
+    }
+}
+```
+
+```java
+package org.openhab.automation.jrule.rules.user;
+
+import org.openhab.automation.jrule.generated.things.JRuleThings;
+
+// Concrete class for site 2 (separate file)
+public class Site2ThingMonitoring extends AbstractThingMonitoringRule {
+    public Site2ThingMonitoring() {
+        addIgnoredThing(JRuleThings.beacon_that_goes_offline_when_not_used.getThingUID());
     }
 }
 ```
