@@ -15,7 +15,6 @@ package org.openhab.automation.jrule.internal.compiler;
 import java.io.File;
 import java.io.FilenameFilter;
 import java.io.IOException;
-import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
 import java.net.MalformedURLException;
 import java.net.URL;
@@ -99,23 +98,25 @@ public class JRuleCompiler {
                         JarEntry jarEntry = jarEntries.nextElement();
                         final String jarEntryName = jarEntry.getName() == null ? "" : jarEntry.getName();
                         final int lastIndexOfSlash = jarEntryName.lastIndexOf(FRONT_SLASH) + 1;
+                        final String className = relativePathToFullClassname(jarEntryName);
                         if (jarEntryName.length() < 1 || jarEntry.isDirectory()
                                 || !jarEntryName.endsWith(JRuleConstants.CLASS_FILE_TYPE) || lastIndexOfSlash == -1
-                                || !relativePathToFullClassname(jarEntryName).startsWith(onlyInPackage)) {
+                                || !className.startsWith(onlyInPackage)) {
                             continue;
                         }
 
-                        logger.debug("Attempting to load class from jar file {}: {}", jarItem.getAbsolutePath(),
+                        logDebug("Attempting to load class from jar file {}: {}", jarItem.getAbsolutePath(),
                                 jarEntryName);
-                        loadClass(classLoader, relativePathToFullClassname(jarEntryName), createInstance);
+                        // loadClass handles its own failures, so one bad class does not stop the loop
+                        loadClass(classLoader, className, createInstance);
                     }
-                } catch (IllegalArgumentException | SecurityException | IOException e) {
+                } catch (Exception e) {
                     logError(e, "Error loading classes from jarfile {}", jarItem.getAbsolutePath());
                 }
                 // Best effort
             });
         } catch (Exception e) {
-            logError(e, "Error loading classes from jarfile: {}");
+            logError(e, "Error loading classes from jar folder: {}", sourceFolder.getAbsolutePath());
         }
     }
 
@@ -137,11 +138,12 @@ public class JRuleCompiler {
         } catch (ClassNotFoundException e) {
             logDebug("Failed to load class {}: {}", className, e);
             return;
+        } catch (Exception | LinkageError e) {
+            logError(e, "Failed to load class {}", className);
+            return;
         }
 
-        Method[] declaredMethods = loadedClass.getDeclaredMethods();
-        logDebug("Loaded class {} with classLoader: {} and methods {}", loadedClass.getName(), classLoader.getName(),
-                Arrays.asList(declaredMethods));
+        logDebug("Loaded class: {}", className);
 
         if (createInstance) {
             if (Modifier.isAbstract(loadedClass.getModifiers())) {
@@ -150,8 +152,8 @@ public class JRuleCompiler {
                 try {
                     final Object obj = loadedClass.getDeclaredConstructor().newInstance();
                     logDebug("Created instance: {} obj: {}", className, obj);
-                } catch (Exception x) {
-                    logError(x, "Could not create create instance using default constructor: {}", className);
+                } catch (Exception | LinkageError x) {
+                    logError(x, "Could not create instance using default constructor: {}", className);
                 }
             }
         }
@@ -429,7 +431,7 @@ public class JRuleCompiler {
     }
 
     private void logError(Throwable t, String message, Object... parameters) {
-        JRuleLog.error(logger, LOG_NAME_COMPILER, t, message);
+        JRuleLog.error(logger, LOG_NAME_COMPILER, t, message, parameters);
     }
 
     private void logWarn(String message, Object... parameters) {
