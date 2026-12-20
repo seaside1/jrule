@@ -21,6 +21,13 @@ reviews:
     - "!**/*.png"
     - "!src/main/history/**"
   path_instructions:
+    - path: "**"
+      instructions: |
+        JRule is an openHAB automation add-on. It is not a standalone application: it runs only as a bundle
+        inside an openHAB runtime (OSGi / Apache Karaf) and depends on the openHAB core APIs.
+        The openHAB version comes from the parent POM version in pom.xml. It must match the openHAB
+        Docker image in src/test/java/**/integration_test/JRuleITBase.java. Flag changes that update one
+        without the other.
     - path: "src/main/java/**/*.java"
       instructions: |
         JRule is an openHAB automation add-on written in Java 21 against the openHAB 5.x core APIs,
@@ -37,8 +44,14 @@ reviews:
         Check that the generated code is valid Java (identifiers, escaping, imports) for all inputs.
     - path: "src/test/**"
       instructions: |
-        JUnit 5 tests, including Testcontainers-based integration tests against a real openHAB instance.
+        Unit tests (JUnit 5, Mockito). Integration tests under integration_test/ have their own instructions.
         Flag timing-dependent assertions and fixed sleeps that are likely to make tests flaky.
+    - path: "src/test/java/**/integration_test/**"
+      instructions: |
+        Integration tests (IT*.java, run by maven-failsafe during `mvn verify`). They use Testcontainers to
+        start a real openHAB instance plus Mosquitto, InfluxDB, Toxiproxy and WireMock. The rules under test
+        are in src/test/java/**/rules/user/, and the openHAB config is in src/test/resources/docker/conf/.
+        New rule-engine features and bug fixes should come with a matching IT. Flag fixed sleeps; prefer Awaitility.
     - path: "**/*.md"
       instructions: |
         User documentation. Check that code examples match the current public API and annotations.
