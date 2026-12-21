@@ -314,11 +314,11 @@ The `create*Timer` methods return a `JRuleTimer`, which carries a few methods of
 | `isRunning` / `isDone`  | Whether the callback is still pending / has run                                   |
 | `create*TimerAfter`     | Chain another timer, its delay counted from this one's                            |
 | `rescheduleTimer`       | Replace this timer with a new delay                                               |
-| `invoke`                | Run the callback now instead of waiting for the delay, leaving the schedule alone |
 
-`invoke` does nothing (apart from logging a warning) on a timer that has been cancelled. Since the scheduled callback
-is left in place, invoking a timer shortly before it is due can run the callback twice at the same time, so a callback
-that is meant to be invoked has to be thread-safe. A callback must not invoke its own timer.
+`JRuleTimer` also has an `invoke` method, which runs the callback right away and leaves the schedule alone. It is meant
+for rule tests only, so they do not have to wait for the delay to pass: calling it from a rule or from a timer callback
+throws a `JRuleRuntimeException`. On a cancelled timer it does nothing apart from logging a warning. An exception thrown
+by the callback reaches the caller of `invoke`, so a failing callback fails the test.
 
 ## GUI support
 
