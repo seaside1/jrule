@@ -22,7 +22,9 @@ import org.openhab.automation.jrule.internal.items.JRuleInternalSwitchGroupItem;
 import org.openhab.automation.jrule.rules.value.JRuleOnOffValue;
 import org.openhab.core.items.GroupItem;
 import org.openhab.core.items.ItemNotFoundException;
+import org.openhab.core.library.items.StringItem;
 import org.openhab.core.library.types.OnOffType;
+import org.openhab.core.library.types.StringType;
 
 /**
  * The {@link JRuleSwitchGroupItemTest}
@@ -55,6 +57,35 @@ class JRuleSwitchGroupItemTest extends JRuleSwitchItemTest {
         ohItem3.setState(OnOffType.ON);
         Assertions.assertFalse(item.isStateDifferentFrom(JRuleOnOffValue.ON));
         ohItem2.setState(OnOffType.OFF);
+        Assertions.assertTrue(item.isStateDifferentFrom(JRuleOnOffValue.ON));
+    }
+
+    @Test
+    public void testStateDifferentIgnoresMembersOfOtherTypes() throws ItemNotFoundException {
+        // A String item cannot take ON/OFF, it must not make the group count as different on every call
+        StringItem stringMember = new StringItem("StringMember");
+        stringMember.setState(new StringType("text"));
+        ohGroupItem.addMember(stringMember);
+        Mockito.when(itemRegistry.getItem("StringMember")).thenReturn(stringMember);
+        JRuleSwitchGroupItem item = (JRuleSwitchGroupItem) getJRuleItem();
+        ohItem.setState(OnOffType.ON);
+        ohItem2.setState(OnOffType.ON);
+        ohItem3.setState(OnOffType.ON);
+        Assertions.assertFalse(item.isStateDifferentFrom(JRuleOnOffValue.ON));
+        Assertions.assertTrue(item.isStateDifferentFrom(JRuleOnOffValue.OFF));
+    }
+
+    @Test
+    public void testStateDifferentWithCyclicGroups() throws ItemNotFoundException {
+        // Group2 is a member of Group, adding Group to Group2 makes a cycle
+        GroupItem subGroup = (GroupItem) itemRegistry.getItem(GROUP_NAME_2);
+        subGroup.addMember(ohGroupItem);
+        JRuleSwitchGroupItem item = (JRuleSwitchGroupItem) getJRuleItem();
+        ohItem.setState(OnOffType.ON);
+        ohItem2.setState(OnOffType.ON);
+        ohItem3.setState(OnOffType.ON);
+        Assertions.assertFalse(item.isStateDifferentFrom(JRuleOnOffValue.ON));
+        ohItem3.setState(OnOffType.OFF);
         Assertions.assertTrue(item.isStateDifferentFrom(JRuleOnOffValue.ON));
     }
 

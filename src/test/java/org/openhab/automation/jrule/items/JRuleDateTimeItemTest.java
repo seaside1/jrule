@@ -20,6 +20,8 @@ import java.util.Optional;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestInfo;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.openhab.automation.jrule.exception.JRuleItemNotFoundException;
 import org.openhab.automation.jrule.internal.items.JRuleInternalDateTimeItem;
 import org.openhab.automation.jrule.rules.value.JRuleDateTimeValue;
@@ -67,27 +69,31 @@ class JRuleDateTimeItemTest extends JRuleItemTestBase {
         verifyEventTypes(testInfo, 2, 0);
     }
 
-    @Test
-    public void testSendCommandIfDifferent(TestInfo testInfo) {
+    private static final ZonedDateTime TIME = ZonedDateTime.parse("2026-12-17T10:15:30+01:00");
+
+    @ParameterizedTest
+    @EnumSource(IfDifferentMode.class)
+    public void testIfDifferent(IfDifferentMode mode, TestInfo testInfo) {
         JRuleDateTimeItem item = (JRuleDateTimeItem) getJRuleItem();
-        ZonedDateTime time = ZonedDateTime.parse("2026-12-17T10:15:30+01:00");
-        item.sendCommandIfDifferent(time); // state is NULL: sent
-        item.sendCommandIfDifferent(time); // same time: skipped
-        item.sendCommandIfDifferent(new JRuleDateTimeValue(time)); // same time: skipped
-        item.sendCommandIfDifferent(Date.from(time.toInstant())); // same instant: skipped
-        item.sendCommandIfDifferent(time.plusMinutes(1)); // sent
-        verifyEventTypes(testInfo, 0, 2);
+        verifyIfDifferent(testInfo, mode, List.of( //
+                sent(TIME, "state is NULL"), //
+                skipped(TIME, "same time"), //
+                skipped(new JRuleDateTimeValue(TIME), "same time"), //
+                skipped(Date.from(TIME.toInstant()), "same instant"), //
+                sent(TIME.plusMinutes(1), "differs")), (value, m) -> callIfDifferent(item, value, m));
     }
 
-    @Test
-    public void testPostUpdateIfDifferent(TestInfo testInfo) {
-        JRuleDateTimeItem item = (JRuleDateTimeItem) getJRuleItem();
-        ZonedDateTime time = ZonedDateTime.parse("2026-12-17T10:15:30+01:00");
-        item.postUpdateIfDifferent(new JRuleDateTimeValue(time)); // state is NULL: sent
-        item.postUpdateIfDifferent(time); // same time: skipped
-        item.postUpdateIfDifferent(Date.from(time.toInstant())); // same instant: skipped
-        item.postUpdateIfDifferent(time.plusMinutes(1)); // sent
-        verifyEventTypes(testInfo, 2, 0);
+    private static void callIfDifferent(JRuleDateTimeItem item, Object value, IfDifferentMode mode) {
+        boolean command = mode == IfDifferentMode.COMMAND;
+        switch (value) {
+            case ZonedDateTime t when command -> item.sendCommandIfDifferent(t);
+            case ZonedDateTime t -> item.postUpdateIfDifferent(t);
+            case JRuleDateTimeValue v when command -> item.sendCommandIfDifferent(v);
+            case JRuleDateTimeValue v -> item.postUpdateIfDifferent(v);
+            case Date d when command -> item.sendCommandIfDifferent(d);
+            case Date d -> item.postUpdateIfDifferent(d);
+            default -> throw new IllegalArgumentException("No IfDifferent method for " + value);
+        }
     }
 
     @Override

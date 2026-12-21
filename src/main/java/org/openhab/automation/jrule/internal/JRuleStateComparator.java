@@ -12,12 +12,15 @@
  */
 package org.openhab.automation.jrule.internal;
 
+import java.math.BigDecimal;
+
 import org.eclipse.jdt.annotation.NonNullByDefault;
 import org.eclipse.jdt.annotation.Nullable;
 import org.openhab.automation.jrule.rules.value.JRuleDecimalValue;
 import org.openhab.automation.jrule.rules.value.JRulePercentValue;
 import org.openhab.automation.jrule.rules.value.JRuleQuantityValue;
 import org.openhab.automation.jrule.rules.value.JRuleValue;
+import org.openhab.core.library.types.DecimalType;
 import org.openhab.core.library.types.QuantityType;
 
 /**
@@ -31,9 +34,11 @@ public final class JRuleStateComparator {
 
     /**
      * Numeric values whose difference is at most this fraction of their magnitude are considered equal. Only meant to
-     * absorb floating point noise (e.g. from double arithmetic or unit conversion), not real changes.
+     * absorb floating point noise from double arithmetic (a double holds 15-17 significant digits), not real changes:
+     * values are compared exactly up to 14 significant digits, so e.g. a counter at 1.7e9 that goes up by 1 is still
+     * a change.
      */
-    public static final double RELATIVE_TOLERANCE = 1e-9;
+    public static final BigDecimal RELATIVE_TOLERANCE = new BigDecimal("1e-14");
 
     private JRuleStateComparator() {
     }
@@ -52,25 +57,23 @@ public final class JRuleStateComparator {
                 && value instanceof JRuleQuantityValue newQuantity) {
             QuantityType<?> current = (QuantityType<?>) currentQuantity.getOhType();
             QuantityType<?> converted = ((QuantityType<?>) newQuantity.getOhType()).toUnit(current.getUnit());
-            return converted == null || numericDifferent(current.doubleValue(), converted.doubleValue());
+            return converted == null || numericDifferent(current.toBigDecimal(), converted.toBigDecimal());
         }
         if (currentState instanceof JRuleDecimalValue currentDecimal && value instanceof JRuleDecimalValue newDecimal) {
-            return numericDifferent(currentDecimal.doubleValue(), newDecimal.doubleValue());
+            return numericDifferent(currentDecimal.getValue(), newDecimal.getValue());
         }
         if (currentState instanceof JRulePercentValue currentPercent && value instanceof JRulePercentValue newPercent) {
-            return numericDifferent(currentPercent.doubleValue(), newPercent.doubleValue());
+            return numericDifferent(((DecimalType) currentPercent.toOhState()).toBigDecimal(),
+                    ((DecimalType) newPercent.toOhState()).toBigDecimal());
         }
         return !currentState.equals(value);
     }
 
-    private static boolean numericDifferent(double current, double value) {
-        if (Double.isNaN(current) || Double.isNaN(value)) {
-            return true;
-        }
-        double difference = Math.abs(current - value);
-        if (difference == 0) {
+    private static boolean numericDifferent(BigDecimal current, BigDecimal value) {
+        BigDecimal difference = current.subtract(value).abs();
+        if (difference.signum() == 0) {
             return false;
         }
-        return difference > RELATIVE_TOLERANCE * Math.max(Math.abs(current), Math.abs(value));
+        return difference.compareTo(current.abs().max(value.abs()).multiply(RELATIVE_TOLERANCE)) > 0;
     }
 }

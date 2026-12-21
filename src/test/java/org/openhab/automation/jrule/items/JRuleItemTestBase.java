@@ -13,6 +13,7 @@
 package org.openhab.automation.jrule.items;
 
 import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
@@ -181,8 +182,72 @@ public abstract class JRuleItemTestBase {
 
     protected abstract GenericItem getOhItem(String name);
 
+    /**
+     * Whether an IfDifferent test calls sendCommandIfDifferent or postUpdateIfDifferent.
+     */
+    protected enum IfDifferentMode {
+        COMMAND,
+        UPDATE
+    }
+
+    /**
+     * One call of sendCommandIfDifferent or postUpdateIfDifferent: the value passed, and whether it must be sent.
+     */
+    protected record IfDifferentStep(Object value, boolean sent, String reason) {
+    }
+
+    /**
+     * Calls the IfDifferent method overload of the tested item that matches the type of the value.
+     */
+    @FunctionalInterface
+    protected interface IfDifferentCall {
+        void apply(Object value, IfDifferentMode mode);
+    }
+
+    protected static IfDifferentStep sent(Object value, String reason) {
+        return new IfDifferentStep(value, true, reason);
+    }
+
+    protected static IfDifferentStep skipped(Object value, String reason) {
+        return new IfDifferentStep(value, false, reason);
+    }
+
+    /**
+     * Runs the steps in order and checks after each one that an event was posted only if the step expects it.
+     */
+    protected void verifyIfDifferent(TestInfo testInfo, IfDifferentMode mode, List<IfDifferentStep> steps,
+            IfDifferentCall call) {
+        Class<? extends Event> sentType = mode == IfDifferentMode.COMMAND ? ItemCommandEvent.class
+                : ItemStateEvent.class;
+        Class<? extends Event> otherType = mode == IfDifferentMode.COMMAND ? ItemStateEvent.class
+                : ItemCommandEvent.class;
+        // A group sends to itself and its 4 members
+        int eventsPerSend = isGroupTest(testInfo) ? 5 : 1;
+        int sentSteps = 0;
+        for (IfDifferentStep step : steps) {
+            call.apply(step.value(), mode);
+            if (step.sent()) {
+                sentSteps++;
+            }
+            Assertions.assertEquals(sentSteps * eventsPerSend, countPostedEvents(sentType),
+                    () -> String.format("%s %s (%s): expected %s", mode, step.value(), step.reason(),
+                            step.sent() ? "sent" : "skipped"));
+        }
+        Assertions.assertEquals(0, countPostedEvents(otherType));
+    }
+
+    private long countPostedEvents(Class<? extends Event> eventType) {
+        return Mockito.mockingDetails(eventPublisher).getInvocations().stream()
+                .filter(invocation -> invocation.getMethod().getName().equals("post"))
+                .filter(invocation -> eventType.isInstance(invocation.getArgument(0))).count();
+    }
+
+    private static boolean isGroupTest(TestInfo testInfo) {
+        return testInfo.getTestClass().orElseThrow().getSimpleName().contains("GroupItem");
+    }
+
     protected void verifyEventTypes(TestInfo testInfo, int wantedStateCalls, int wantedCommandCalls) {
-        if (testInfo.getTestClass().orElseThrow().getSimpleName().contains("GroupItem")) {
+        if (isGroupTest(testInfo)) {
             Mockito.verify(eventPublisher, Mockito.times(wantedStateCalls * 5)).post(Mockito.any(ItemStateEvent.class));
             Mockito.verify(eventPublisher, Mockito.times(wantedCommandCalls * 5))
                     .post(Mockito.any(ItemCommandEvent.class));

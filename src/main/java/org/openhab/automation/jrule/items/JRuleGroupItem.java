@@ -51,8 +51,12 @@ public interface JRuleGroupItem<I extends JRuleItem> extends JRuleItem {
     default boolean isStateDifferentFrom(JRuleValue value) {
         // Not memberItems(true): typed groups cast every member to their own item type, which fails for members of
         // other types and for untyped subgroups
+        // Members whose type cannot take the value (e.g. a String item in a Switch group) are ignored: their state can
+        // never match, so they would make every call send
         Set<JRuleItem> members = JRuleEventHandler.get().getGroupMemberItems(getName(), true).stream()
-                .filter(item -> !item.isGroup()).collect(Collectors.toSet());
+                .filter(item -> !item.isGroup())
+                .filter(item -> JRuleEventHandler.get().acceptsValue(item.getName(), value))
+                .collect(Collectors.toSet());
         if (members.isEmpty()) {
             return JRuleItem.super.isStateDifferentFrom(value);
         }

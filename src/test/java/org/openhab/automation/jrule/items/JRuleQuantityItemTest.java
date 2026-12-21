@@ -18,6 +18,8 @@ import java.util.Optional;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestInfo;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.openhab.automation.jrule.internal.items.JRuleInternalQuantityItem;
 import org.openhab.automation.jrule.rules.value.JRuleQuantityValue;
 import org.openhab.automation.jrule.rules.value.JRuleValue;
@@ -69,27 +71,38 @@ class JRuleQuantityItemTest extends JRuleItemTestBase {
         verifyEventTypes(testInfo, 2, 0);
     }
 
-    @Test
-    public void testSendCommandIfDifferent(TestInfo testInfo) {
+    @ParameterizedTest
+    @EnumSource(IfDifferentMode.class)
+    public void testIfDifferent(IfDifferentMode mode, TestInfo testInfo) {
         JRuleQuantityItem item = (JRuleQuantityItem) getJRuleItem();
-        item.sendCommandIfDifferent(17, "V"); // state is NULL: sent
-        item.sendCommandIfDifferent(new JRuleQuantityValue("17000 mV")); // same value in other unit: skipped
-        item.sendCommandIfDifferent(17); // same value in the unit of the state: skipped
-        item.sendCommandIfDifferent(17.0, "V"); // same value: skipped
-        item.sendCommandIfDifferent(18, "V"); // sent
+        verifyIfDifferent(testInfo, mode, List.of( //
+                sent(new WithUnit(17, "V"), "state is NULL"), //
+                skipped(new JRuleQuantityValue("17000 mV"), "same value in other unit"), //
+                skipped(17, "same value in the unit of the state"), //
+                skipped(17.0, "same value in the unit of the state"), //
+                skipped(new WithUnit(17.0, "V"), "same value"), //
+                sent(new WithUnit(18, "V"), "differs")), (value, m) -> callIfDifferent(item, value, m));
         Assertions.assertEquals(18, item.getStateAsQuantity().intValue());
-        verifyEventTypes(testInfo, 0, 2);
     }
 
-    @Test
-    public void testPostUpdateIfDifferent(TestInfo testInfo) {
-        JRuleQuantityItem item = (JRuleQuantityItem) getJRuleItem();
-        item.postUpdateIfDifferent(17, "V"); // state is NULL: sent
-        item.postUpdateIfDifferent(new JRuleQuantityValue("17000 mV")); // same value in other unit: skipped
-        item.postUpdateIfDifferent(17.0); // same value in the unit of the state: skipped
-        item.postUpdateIfDifferent(18, "V"); // sent
-        Assertions.assertEquals(18, item.getStateAsQuantity().intValue());
-        verifyEventTypes(testInfo, 2, 0);
+    private static void callIfDifferent(JRuleQuantityItem item, Object value, IfDifferentMode mode) {
+        boolean command = mode == IfDifferentMode.COMMAND;
+        switch (value) {
+            case Integer i when command -> item.sendCommandIfDifferent(i);
+            case Integer i -> item.postUpdateIfDifferent(i);
+            case Double d when command -> item.sendCommandIfDifferent(d);
+            case Double d -> item.postUpdateIfDifferent(d);
+            case JRuleQuantityValue v when command -> item.sendCommandIfDifferent(v);
+            case JRuleQuantityValue v -> item.postUpdateIfDifferent(v);
+            case WithUnit(Integer i, String unit) when command -> item.sendCommandIfDifferent(i, unit);
+            case WithUnit(Integer i, String unit) -> item.postUpdateIfDifferent(i, unit);
+            case WithUnit(Double d, String unit) when command -> item.sendCommandIfDifferent(d, unit);
+            case WithUnit(Double d, String unit) -> item.postUpdateIfDifferent(d, unit);
+            default -> throw new IllegalArgumentException("No IfDifferent method for " + value);
+        }
+    }
+
+    private record WithUnit(Number value, String unit) {
     }
 
     @Override

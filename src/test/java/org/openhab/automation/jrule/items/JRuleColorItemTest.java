@@ -18,6 +18,8 @@ import java.util.Optional;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestInfo;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.openhab.automation.jrule.exception.JRuleItemNotFoundException;
 import org.openhab.automation.jrule.internal.items.JRuleInternalColorItem;
 import org.openhab.automation.jrule.rules.value.JRuleHsbValue;
@@ -101,23 +103,26 @@ class JRuleColorItemTest extends JRuleItemTestBase {
         verifyEventTypes(testInfo, 4, 0);
     }
 
-    @Test
-    public void testSendCommandIfDifferent(TestInfo testInfo) {
+    @ParameterizedTest
+    @EnumSource(IfDifferentMode.class)
+    public void testIfDifferent(IfDifferentMode mode, TestInfo testInfo) {
         JRuleColorItem item = (JRuleColorItem) getJRuleItem();
-        item.sendCommandIfDifferent(new JRuleHsbValue(10, 20, 30)); // state is NULL: sent
-        item.sendCommandIfDifferent(new JRuleHsbValue(10, 20, 30)); // same color: skipped
-        item.sendCommandIfDifferent(30); // brightness already 30%: skipped
-        item.sendCommandIfDifferent(new JRuleHsbValue(10, 20, 40)); // sent
-        verifyEventTypes(testInfo, 0, 2);
+        verifyIfDifferent(testInfo, mode, List.of( //
+                sent(new JRuleHsbValue(10, 20, 30), "state is NULL"), //
+                skipped(new JRuleHsbValue(10, 20, 30), "same color"), //
+                skipped(30, "brightness already 30%"), //
+                sent(new JRuleHsbValue(10, 20, 40), "differs")), (value, m) -> callIfDifferent(item, value, m));
     }
 
-    @Test
-    public void testPostUpdateIfDifferent(TestInfo testInfo) {
-        JRuleColorItem item = (JRuleColorItem) getJRuleItem();
-        item.postUpdateIfDifferent(new JRuleHsbValue(10, 20, 30)); // state is NULL: sent
-        item.postUpdateIfDifferent(new JRuleHsbValue(10, 20, 30)); // same color: skipped
-        item.postUpdateIfDifferent(new JRuleHsbValue(10, 20, 40)); // sent
-        verifyEventTypes(testInfo, 2, 0);
+    private static void callIfDifferent(JRuleColorItem item, Object value, IfDifferentMode mode) {
+        boolean command = mode == IfDifferentMode.COMMAND;
+        switch (value) {
+            case JRuleHsbValue v when command -> item.sendCommandIfDifferent(v);
+            case JRuleHsbValue v -> item.postUpdateIfDifferent(v);
+            case Integer i when command -> item.sendCommandIfDifferent(i);
+            case Integer i -> item.postUpdateIfDifferent(i);
+            default -> throw new IllegalArgumentException("No IfDifferent method for " + value);
+        }
     }
 
     @Override

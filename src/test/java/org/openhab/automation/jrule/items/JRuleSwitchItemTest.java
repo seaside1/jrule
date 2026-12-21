@@ -18,6 +18,8 @@ import java.util.Optional;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestInfo;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.openhab.automation.jrule.exception.JRuleItemNotFoundException;
 import org.openhab.automation.jrule.internal.items.JRuleInternalSwitchItem;
 import org.openhab.automation.jrule.rules.value.JRuleOnOffValue;
@@ -65,26 +67,28 @@ class JRuleSwitchItemTest extends JRuleItemTestBase {
         verifyEventTypes(testInfo, 2, 0);
     }
 
-    @Test
-    public void testSendCommandIfDifferent(TestInfo testInfo) {
+    @ParameterizedTest
+    @EnumSource(IfDifferentMode.class)
+    public void testIfDifferent(IfDifferentMode mode, TestInfo testInfo) {
         JRuleSwitchItem item = (JRuleSwitchItem) getJRuleItem();
-        item.sendCommandIfDifferent(true); // state is NULL: sent
-        item.sendCommandIfDifferent(JRuleOnOffValue.ON); // already ON: skipped
-        item.sendCommandIfDifferent(true); // already ON: skipped
-        item.sendCommandIfDifferent(false); // sent
+        verifyIfDifferent(testInfo, mode, List.of( //
+                sent(true, "state is NULL"), //
+                skipped(JRuleOnOffValue.ON, "already ON"), //
+                skipped(true, "already ON"), //
+                sent(JRuleOnOffValue.OFF, "differs"), //
+                skipped(false, "already OFF")), (value, m) -> callIfDifferent(item, value, m));
         Assertions.assertEquals(JRuleOnOffValue.OFF, item.getStateAs(JRuleOnOffValue.class));
-        verifyEventTypes(testInfo, 0, 2);
     }
 
-    @Test
-    public void testPostUpdateIfDifferent(TestInfo testInfo) {
-        JRuleSwitchItem item = (JRuleSwitchItem) getJRuleItem();
-        item.postUpdateIfDifferent(JRuleOnOffValue.ON); // state is NULL: sent
-        item.postUpdateIfDifferent(true); // already ON: skipped
-        item.postUpdateIfDifferent(JRuleOnOffValue.OFF); // sent
-        item.postUpdateIfDifferent(false); // already OFF: skipped
-        Assertions.assertEquals(JRuleOnOffValue.OFF, item.getStateAs(JRuleOnOffValue.class));
-        verifyEventTypes(testInfo, 2, 0);
+    private static void callIfDifferent(JRuleSwitchItem item, Object value, IfDifferentMode mode) {
+        boolean command = mode == IfDifferentMode.COMMAND;
+        switch (value) {
+            case Boolean b when command -> item.sendCommandIfDifferent(b);
+            case Boolean b -> item.postUpdateIfDifferent(b);
+            case JRuleOnOffValue v when command -> item.sendCommandIfDifferent(v);
+            case JRuleOnOffValue v -> item.postUpdateIfDifferent(v);
+            default -> throw new IllegalArgumentException("No IfDifferent method for " + value);
+        }
     }
 
     @Override
