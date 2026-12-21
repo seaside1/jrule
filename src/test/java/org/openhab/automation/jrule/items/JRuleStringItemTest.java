@@ -18,6 +18,8 @@ import java.util.Optional;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestInfo;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.openhab.automation.jrule.exception.JRuleItemNotFoundException;
 import org.openhab.automation.jrule.internal.items.JRuleInternalStringItem;
 import org.openhab.automation.jrule.rules.value.JRuleStringValue;
@@ -61,6 +63,29 @@ class JRuleStringItemTest extends JRuleItemTestBase {
 
         // verify event calls
         verifyEventTypes(testInfo, 2, 0);
+    }
+
+    @ParameterizedTest
+    @EnumSource(IfDifferentMode.class)
+    public void testIfDifferent(IfDifferentMode mode, TestInfo testInfo) {
+        JRuleStringItem item = (JRuleStringItem) getJRuleItem();
+        verifyIfDifferent(testInfo, mode, List.of( //
+                sent("HEAT", "state is NULL"), //
+                skipped("HEAT", "same value"), //
+                skipped(new JRuleStringValue("HEAT"), "same value"), //
+                sent("COOL", "differs")), (value, m) -> callIfDifferent(item, value, m));
+        Assertions.assertEquals("COOL", item.getStateAsString());
+    }
+
+    private static void callIfDifferent(JRuleStringItem item, Object value, IfDifferentMode mode) {
+        boolean command = mode == IfDifferentMode.COMMAND;
+        switch (value) {
+            case String s when command -> item.sendCommandIfDifferent(s);
+            case String s -> item.postUpdateIfDifferent(s);
+            case JRuleStringValue v when command -> item.sendCommandIfDifferent(v);
+            case JRuleStringValue v -> item.postUpdateIfDifferent(v);
+            default -> throw new IllegalArgumentException("No IfDifferent method for " + value);
+        }
     }
 
     @Override

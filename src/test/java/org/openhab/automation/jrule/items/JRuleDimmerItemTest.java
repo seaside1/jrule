@@ -18,6 +18,8 @@ import java.util.Optional;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestInfo;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.openhab.automation.jrule.exception.JRuleItemNotFoundException;
 import org.openhab.automation.jrule.internal.items.JRuleInternalDimmerItem;
 import org.openhab.automation.jrule.rules.value.JRuleOnOffValue;
@@ -80,6 +82,32 @@ class JRuleDimmerItemTest extends JRuleItemTestBase {
 
         // verify event calls
         verifyEventTypes(testInfo, 3, 0);
+    }
+
+    @ParameterizedTest
+    @EnumSource(IfDifferentMode.class)
+    public void testIfDifferent(IfDifferentMode mode, TestInfo testInfo) {
+        JRuleDimmerItem item = (JRuleDimmerItem) getJRuleItem();
+        verifyIfDifferent(testInfo, mode, List.of( //
+                sent(50, "state is NULL"), //
+                skipped(50, "already 50%"), //
+                skipped(new JRulePercentValue(50), "already 50%"), //
+                skipped(JRuleOnOffValue.ON, "50% is ON"), //
+                sent(70, "differs")), (value, m) -> callIfDifferent(item, value, m));
+        Assertions.assertEquals(70, item.getStateAsPercent().intValue());
+    }
+
+    private static void callIfDifferent(JRuleDimmerItem item, Object value, IfDifferentMode mode) {
+        boolean command = mode == IfDifferentMode.COMMAND;
+        switch (value) {
+            case Integer i when command -> item.sendCommandIfDifferent(i);
+            case Integer i -> item.postUpdateIfDifferent(i);
+            case JRulePercentValue v when command -> item.sendCommandIfDifferent(v);
+            case JRulePercentValue v -> item.postUpdateIfDifferent(v);
+            case JRuleOnOffValue v when command -> item.sendCommandIfDifferent(v);
+            case JRuleOnOffValue v -> item.postUpdateIfDifferent(v);
+            default -> throw new IllegalArgumentException("No IfDifferent method for " + value);
+        }
     }
 
     @Override

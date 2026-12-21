@@ -13,6 +13,7 @@
 package org.openhab.automation.jrule.items;
 
 import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
@@ -57,6 +58,11 @@ public abstract class JRuleItemTestBase {
     public static final String METADATA_VOICE_SYSTEM = "voiceSystem";
 
     protected EventPublisher eventPublisher;
+    protected ItemRegistry itemRegistry;
+    protected GenericItem ohItem;
+    protected GenericItem ohItem2;
+    protected GenericItem ohItem3;
+    protected GroupItem ohGroupItem;
 
     protected final JRuleMetadataRegistry mock = Mockito.mock(JRuleMetadataRegistry.class);
 
@@ -64,14 +70,14 @@ public abstract class JRuleItemTestBase {
     public void init() throws ItemNotFoundException {
         JRuleItemRegistry.clear();
 
-        ItemRegistry itemRegistry = Mockito.mock(ItemRegistry.class);
-        GenericItem ohItem = getOhItem(ITEM_NAME);
-        GenericItem ohItem2 = getOhItem(ITEM_NAME_2);
-        GroupItem ohGroupItem = new GroupItem(GROUP_NAME, getOhItem(null));
+        itemRegistry = Mockito.mock(ItemRegistry.class);
+        ohItem = getOhItem(ITEM_NAME);
+        ohItem2 = getOhItem(ITEM_NAME_2);
+        ohGroupItem = new GroupItem(GROUP_NAME, getOhItem(null));
         ohGroupItem.addMember(ohItem);
         ohGroupItem.addMember(ohItem2);
         GroupItem ohSubGroupItem = new GroupItem(GROUP_NAME_2, getOhItem(null));
-        GenericItem ohItem3 = getOhItem(SUB_ITEM_NAME);
+        ohItem3 = getOhItem(SUB_ITEM_NAME);
         ohSubGroupItem.addMember(ohItem3);
         ohGroupItem.addMember(ohSubGroupItem);
         Mockito.when(itemRegistry.getItem(ITEM_NAME)).thenReturn(ohItem);
@@ -87,12 +93,10 @@ public abstract class JRuleItemTestBase {
             Event event = invocationOnMock.getArgument(0);
             if (event instanceof ItemStateEvent) {
                 State state = ((ItemStateEvent) event).getItemState();
-                ohItem.setState(state);
-                ohGroupItem.setState(state);
+                setStateOnAll(state, ohItem, ohItem2, ohItem3, ohGroupItem, ohSubGroupItem);
             } else if (event instanceof ItemCommandEvent) {
                 if (((ItemCommandEvent) event).getItemCommand() instanceof State state) {
-                    ohItem.setState(state);
-                    ohGroupItem.setState(state);
+                    setStateOnAll(state, ohItem, ohItem2, ohItem3, ohGroupItem, ohSubGroupItem);
                 } else {
                     LOG.warn("do nothing with commands which are not changing the state: "
                             + ((ItemCommandEvent) event).getItemCommand());
@@ -108,6 +112,12 @@ public abstract class JRuleItemTestBase {
         Mockito.when(mock.getAllMetadata(Mockito.anyString()))
                 .thenReturn(Map.of("Speech", new JRuleItemMetadata("SetLightState", Map.of("location", "Livingroom")),
                         METADATA_VOICE_SYSTEM, new JRuleItemMetadata(METADATA_WHAT_S_THE_TIME)));
+    }
+
+    private static void setStateOnAll(State state, GenericItem... items) {
+        for (GenericItem item : items) {
+            item.setState(state);
+        }
     }
 
     protected abstract JRuleItem getJRuleItem();
@@ -172,8 +182,72 @@ public abstract class JRuleItemTestBase {
 
     protected abstract GenericItem getOhItem(String name);
 
+    /**
+     * Whether an IfDifferent test calls sendCommandIfDifferent or postUpdateIfDifferent.
+     */
+    protected enum IfDifferentMode {
+        COMMAND,
+        UPDATE
+    }
+
+    /**
+     * One call of sendCommandIfDifferent or postUpdateIfDifferent: the value passed, and whether it must be sent.
+     */
+    protected record IfDifferentStep(Object value, boolean sent, String reason) {
+    }
+
+    /**
+     * Calls the IfDifferent method overload of the tested item that matches the type of the value.
+     */
+    @FunctionalInterface
+    protected interface IfDifferentCall {
+        void apply(Object value, IfDifferentMode mode);
+    }
+
+    protected static IfDifferentStep sent(Object value, String reason) {
+        return new IfDifferentStep(value, true, reason);
+    }
+
+    protected static IfDifferentStep skipped(Object value, String reason) {
+        return new IfDifferentStep(value, false, reason);
+    }
+
+    /**
+     * Runs the steps in order and checks after each one that an event was posted only if the step expects it.
+     */
+    protected void verifyIfDifferent(TestInfo testInfo, IfDifferentMode mode, List<IfDifferentStep> steps,
+            IfDifferentCall call) {
+        Class<? extends Event> sentType = mode == IfDifferentMode.COMMAND ? ItemCommandEvent.class
+                : ItemStateEvent.class;
+        Class<? extends Event> otherType = mode == IfDifferentMode.COMMAND ? ItemStateEvent.class
+                : ItemCommandEvent.class;
+        // A group sends to itself and its 4 members
+        int eventsPerSend = isGroupTest(testInfo) ? 5 : 1;
+        int sentSteps = 0;
+        for (IfDifferentStep step : steps) {
+            call.apply(step.value(), mode);
+            if (step.sent()) {
+                sentSteps++;
+            }
+            Assertions.assertEquals(sentSteps * eventsPerSend, countPostedEvents(sentType),
+                    () -> String.format("%s %s (%s): expected %s", mode, step.value(), step.reason(),
+                            step.sent() ? "sent" : "skipped"));
+        }
+        Assertions.assertEquals(0, countPostedEvents(otherType));
+    }
+
+    private long countPostedEvents(Class<? extends Event> eventType) {
+        return Mockito.mockingDetails(eventPublisher).getInvocations().stream()
+                .filter(invocation -> invocation.getMethod().getName().equals("post"))
+                .filter(invocation -> eventType.isInstance(invocation.getArgument(0))).count();
+    }
+
+    private static boolean isGroupTest(TestInfo testInfo) {
+        return testInfo.getTestClass().orElseThrow().getSimpleName().contains("GroupItem");
+    }
+
     protected void verifyEventTypes(TestInfo testInfo, int wantedStateCalls, int wantedCommandCalls) {
-        if (testInfo.getTestClass().orElseThrow().getSimpleName().contains("GroupItem")) {
+        if (isGroupTest(testInfo)) {
             Mockito.verify(eventPublisher, Mockito.times(wantedStateCalls * 5)).post(Mockito.any(ItemStateEvent.class));
             Mockito.verify(eventPublisher, Mockito.times(wantedCommandCalls * 5))
                     .post(Mockito.any(ItemCommandEvent.class));

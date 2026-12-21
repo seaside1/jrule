@@ -18,6 +18,8 @@ import java.util.Optional;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestInfo;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.openhab.automation.jrule.exception.JRuleItemNotFoundException;
 import org.openhab.automation.jrule.internal.items.JRuleInternalNumberItem;
 import org.openhab.automation.jrule.rules.value.JRuleDecimalValue;
@@ -61,6 +63,38 @@ class JRuleNumberItemTest extends JRuleItemTestBase {
 
         // verify event calls
         verifyEventTypes(testInfo, 2, 0);
+    }
+
+    @ParameterizedTest
+    @EnumSource(IfDifferentMode.class)
+    public void testIfDifferent(IfDifferentMode mode, TestInfo testInfo) {
+        JRuleNumberItem item = (JRuleNumberItem) getJRuleItem();
+        verifyIfDifferent(testInfo, mode, List.of( //
+                sent(17, "state is NULL"), //
+                skipped(17.0, "same value"), //
+                skipped(new JRuleDecimalValue("17.000"), "same value, other scale"), //
+                sent(17.00001, "small but real change"), //
+                sent(1734789000, "differs"), //
+                sent(1734789001, "large value, +1 is a real change"), //
+                skipped(1734789001.0, "same value"), //
+                sent(new JRuleDecimalValue("0.3"), "differs"), //
+                skipped(0.1 + 0.2, "0.30000000000000004 is floating point noise"), //
+                sent(0.00002, "small value, real change"), //
+                sent(0.0001, "small value, real change")), (value, m) -> callIfDifferent(item, value, m));
+        Assertions.assertEquals(0.0001, item.getStateAsDecimal().doubleValue());
+    }
+
+    private static void callIfDifferent(JRuleNumberItem item, Object value, IfDifferentMode mode) {
+        boolean command = mode == IfDifferentMode.COMMAND;
+        switch (value) {
+            case Integer i when command -> item.sendCommandIfDifferent(i);
+            case Integer i -> item.postUpdateIfDifferent(i);
+            case Double d when command -> item.sendCommandIfDifferent(d);
+            case Double d -> item.postUpdateIfDifferent(d);
+            case JRuleDecimalValue v when command -> item.sendCommandIfDifferent(v);
+            case JRuleDecimalValue v -> item.postUpdateIfDifferent(v);
+            default -> throw new IllegalArgumentException("No IfDifferent method for " + value);
+        }
     }
 
     @Override
