@@ -306,6 +306,20 @@ These are method inherited from the JRule superclass.
 | `postUpdate`                         | Post a state update to an item                                          |
 | `logXXX`                             | Log a Debug/Info/Warn/Error message                                     |
 
+The `create*Timer` methods return a `JRuleTimer`, which carries a few methods of its own:
+
+| Method                  | Description                                                                       |
+|-------------------------|-----------------------------------------------------------------------------------|
+| `cancel`                | Cancel the pending callback                                                       |
+| `isRunning` / `isDone`  | Whether the callback is still pending / has run                                   |
+| `create*TimerAfter`     | Chain another timer, its delay counted from this one's                            |
+| `rescheduleTimer`       | Replace this timer with a new delay                                               |
+
+`JRuleTimer` also has an `invoke` method, which runs the callback right away and leaves the schedule alone. It is meant
+for rule tests only, so they do not have to wait for the delay to pass: calling it from a rule or from a timer callback
+throws a `JRuleRuntimeException`. On a cancelled timer it does nothing apart from logging a warning. An exception thrown
+by the callback reaches the caller of `invoke`, so a failing callback fails the test.
+
 ## GUI support
 
 Rules are registered in the rule registry:

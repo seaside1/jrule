@@ -16,6 +16,7 @@ import java.time.Duration;
 import java.time.temporal.ChronoUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 
+import org.openhab.automation.jrule.exception.JRuleRuntimeException;
 import org.openhab.automation.jrule.internal.handler.JRuleTimerHandler;
 import org.openhab.automation.jrule.items.JRuleStringItem;
 import org.openhab.automation.jrule.rules.JRule;
@@ -35,9 +36,22 @@ public class JRuleTimerTestRules extends JRule {
     public static final String TRIGGER_ITEM = "triggerItem";
     public static final String TARGET_ITEM = "targetItem";
     public static final String RESCHEDULING_TIMER = "rescheduling-timer";
+    public static final String TIMER_INVOKED_BY_NAME = "invoked-by-name-timer";
+    public static final String LONG_LOCK = "long-lock";
+    public static final String REPLACED_TIMER = "replaced-timer";
+    public static final String SELF_INVOKING_TIMER = "self-invoking-timer";
+    public static final String FIRED_TIMER = "fired-timer";
+    public static final String INVOKING_OTHER_TIMER = "invoking-other-timer";
+    public static final String TIMER_THROWING_ILLEGAL_STATE = "throwing-illegal-state";
+    public static final String TIMER_THROWING_ILLEGAL_ARGUMENT = "throwing-illegal-argument";
+    public static final String TIMER_FAILING_ASSERTION = "failing-assertion";
     public static final String TARGET_ITEM_REPEATING = "repeating";
     public static final String TARGET_ITEM_REPEATING_WITH_NAME = "repeating-with-name";
     public static final String TARGET_ITEM_REPEATING_WITH_NAME_REPLACED = "repeating-with-name-replaced";
+
+    // handles a test cannot look up by name: the registry no longer holds a cancelled or fired timer
+    public static volatile JRuleTimerHandler.JRuleTimer oldHandle;
+    public static volatile JRuleTimerHandler.JRuleTimer firedHandle;
 
     @JRuleName("Rule name")
     @JRuleLogName("Rule log name")
@@ -178,5 +192,101 @@ public class JRuleTimerTestRules extends JRule {
         stringItem.sendCommand("isTimerRunning (known-timer): " + isTimerRunning(timerKnown));
         Thread.sleep(1100);
         stringItem.sendCommand("isTimerRunning (known-timer): " + isTimerRunning(timerKnown));
+    }
+
+    @JRuleName("Rule name")
+    @JRuleWhenItemChange(item = TRIGGER_ITEM, to = "long-lock")
+    public void testLongLock() {
+        // held long enough that the test can still find it, unlike the short-lived locks in testLocks
+        getTimeLock(LONG_LOCK, Duration.ofHours(1));
+    }
+
+    @JRuleName("Rule name")
+    @JRuleWhenItemChange(item = TRIGGER_ITEM, to = "invoke-by-name")
+    public void testInvokeTimerByName() {
+        JRuleStringItem stringItem = JRuleStringItem.forName(TARGET_ITEM);
+        // scheduled far out and deliberately not invoked here - the test looks it up and invokes it
+        createTimer(TIMER_INVOKED_BY_NAME, Duration.ofHours(1), t -> stringItem.sendCommand("invoked by name"));
+    }
+
+    @JRuleName("Rule name")
+    @JRuleWhenItemChange(item = TRIGGER_ITEM, to = "invoke-old-handle")
+    public void testInvokeOldHandle() {
+        JRuleStringItem stringItem = JRuleStringItem.forName(TARGET_ITEM);
+        oldHandle = createTimer(REPLACED_TIMER, Duration.ofHours(1), t -> stringItem.sendCommand("old handle invoked"));
+        // cancels the old handle and registers a successor under the same name
+        createOrReplaceTimer(REPLACED_TIMER, Duration.ofHours(1), t -> {
+        });
+    }
+
+    @JRuleName("Rule name")
+    @JRuleWhenItemChange(item = TRIGGER_ITEM, to = "invoke-fired")
+    public void testInvokeFiredTimer() {
+        JRuleStringItem stringItem = JRuleStringItem.forName(TARGET_ITEM);
+        firedHandle = createTimer(FIRED_TIMER, Duration.ofMillis(100), t -> stringItem.sendCommand("fired timer ran"));
+    }
+
+    @JRuleName("Rule name")
+    @JRuleWhenItemChange(item = TRIGGER_ITEM, to = "invoke-from-rule")
+    public void testInvokeFromRule() {
+        JRuleStringItem stringItem = JRuleStringItem.forName(TARGET_ITEM);
+        JRuleTimerHandler.JRuleTimer timer = createTimer("invoked-from-rule", Duration.ofHours(1),
+                t -> stringItem.sendCommand("invoked from rule"));
+        try {
+            timer.invoke();
+            stringItem.sendCommand("invoke from rule returned");
+        } catch (JRuleRuntimeException e) {
+            stringItem.sendCommand("invoke from rule rejected");
+        }
+        // the rule's execution context has to be untouched by the rejected call
+        createTimer("after-invoke", Duration.ofHours(1), t -> {
+        });
+        stringItem.sendCommand("context survived");
+    }
+
+    @JRuleName("Rule name")
+    @JRuleWhenItemChange(item = TRIGGER_ITEM, to = "invoke-self")
+    public void testSelfInvokingTimer() {
+        JRuleStringItem stringItem = JRuleStringItem.forName(TARGET_ITEM);
+        // deliberately not invoked here - the test looks it up and invokes it
+        createTimer(SELF_INVOKING_TIMER, Duration.ofHours(1), t -> {
+            try {
+                t.rescheduleTimer(Duration.ofHours(1)).invoke();
+                stringItem.sendCommand("self invoke returned");
+            } catch (JRuleRuntimeException e) {
+                stringItem.sendCommand("self invoke rejected");
+            }
+        });
+    }
+
+    @JRuleName("Rule name")
+    @JRuleWhenItemChange(item = TRIGGER_ITEM, to = "invoke-other")
+    public void testTimerInvokingOtherTimer() {
+        JRuleStringItem stringItem = JRuleStringItem.forName(TARGET_ITEM);
+        JRuleTimerHandler.JRuleTimer other = createTimer("other-timer", Duration.ofHours(1),
+                t -> stringItem.sendCommand("other timer invoked"));
+        createTimer(INVOKING_OTHER_TIMER, Duration.ofHours(1), t -> {
+            try {
+                other.invoke();
+                stringItem.sendCommand("other invoke returned");
+            } catch (JRuleRuntimeException e) {
+                stringItem.sendCommand("other invoke rejected");
+            }
+        });
+    }
+
+    @JRuleName("Rule name")
+    @JRuleWhenItemChange(item = TRIGGER_ITEM, to = "invoke-throwing")
+    public void testThrowingTimers() {
+        createTimer(TIMER_THROWING_ILLEGAL_STATE, Duration.ofHours(1), t -> {
+            throw new IllegalStateException("broken callback");
+        });
+        // the scheduled path catches and only logs these two, invoke() has to pass them on all the same
+        createTimer(TIMER_THROWING_ILLEGAL_ARGUMENT, Duration.ofHours(1), t -> {
+            throw new IllegalArgumentException("bad argument");
+        });
+        createTimer(TIMER_FAILING_ASSERTION, Duration.ofHours(1), t -> {
+            throw new AssertionError("assertion in callback");
+        });
     }
 }
