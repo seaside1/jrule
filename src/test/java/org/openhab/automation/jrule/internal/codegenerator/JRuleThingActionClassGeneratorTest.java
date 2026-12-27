@@ -146,6 +146,15 @@ public class JRuleThingActionClassGeneratorTest {
         Object res = doSomethingAbstract.invoke(action, new StringType("blub"));
         assertEquals(10, res);
 
+        // Verify methods with primitive parameters are found on the underlying action (see #182)
+        Method doSomething = action.getClass().getDeclaredMethod("doSomething", String.class, int.class, Float.class);
+        assertEquals(0, doSomething.invoke(action, "hi", 5, 3.7f));
+
+        // Verify ActionInput names that are no valid Java identifiers are converted (see #228)
+        Method nonIdentifierInputNames = action.getClass().getDeclaredMethod("nonIdentifierInputNames", Long.class,
+                String.class, String.class, int.class);
+        assertEquals("1x-y2", nonIdentifierInputNames.invoke(action, 1L, "x", "-y", 2));
+
         // Verify method with unsupported types are mapped to Object
         Method returnObjectOnUnsupportedClass = action.getClass().getDeclaredMethod("returnObjectOnUnsupportedClass",
                 Object.class);

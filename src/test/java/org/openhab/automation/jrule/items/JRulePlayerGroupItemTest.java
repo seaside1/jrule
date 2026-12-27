@@ -17,7 +17,9 @@ import java.util.List;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.openhab.automation.jrule.internal.items.JRuleInternalPlayerGroupItem;
+import org.openhab.automation.jrule.rules.value.JRuleNextPreviousValue;
 import org.openhab.automation.jrule.rules.value.JRulePlayPauseValue;
+import org.openhab.automation.jrule.rules.value.JRuleRewindFastforwardValue;
 
 /**
  * The {@link JRulePlayerGroupItemTest}
@@ -35,5 +37,14 @@ class JRulePlayerGroupItemTest extends JRulePlayerItemTest {
         List<JRulePlayPauseValue> set = JRulePlayerGroupItem.forName(GROUP_NAME).memberItems().stream()
                 .map(JRulePlayerItem::getStateAsPlayPause).toList();
         Assertions.assertEquals(3, set.size());
+    }
+
+    @Test
+    public void testSendCommandOverloadsOnlyToGroup() {
+        JRulePlayerGroupItem item = (JRulePlayerGroupItem) getJRuleItem();
+        item.sendCommand(JRulePlayPauseValue.PLAY);
+        item.sendCommand(JRuleRewindFastforwardValue.FASTFORWARD);
+        item.sendCommand(JRuleNextPreviousValue.NEXT);
+        verifyCommandsSentOnlyToGroup(3);
     }
 }

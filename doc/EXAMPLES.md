@@ -49,6 +49,7 @@
     + [Example 45 - Getting the timestamp of the previous state update/change when a state change event occurred](#example-45---getting-the-timestamp-of-the-previous-state-update-change-when-a-state-change-event-occurred)
     + [Example 46 - Getting the source that triggered the event](#example-46---getting-the-source-that-triggered-the-event)
     + [Example 47 - Send a push-notification through myOpenhab module action](#example-47---send-a-push-notification-through-myopenhab-module-action)
+    + [Example 48 - Rule inheritance](#example-48---rule-inheritance)
     
 
 ### Example 1 - Invoke another item Switch from rule
@@ -56,7 +57,7 @@
 ```java
 package org.openhab.automation.jrule.rules.user;
 
-import static org.openhab.automation.jrule.rules.JRuleOnOffValue.ON;
+import static org.openhab.automation.jrule.rules.value.JRuleOnOffValue.ON;
 import static org.openhab.automation.jrule.generated.items.JRuleItemNames.MyTestSwitch;
 import org.openhab.automation.jrule.rules.JRuleName;
 import org.openhab.automation.jrule.rules.JRuleWhenItemChange;
@@ -64,7 +65,7 @@ import org.openhab.automation.jrule.rules.JRule;
 
 public class DemoRule extends JRule {
     @JRuleName("MyRuleTurnSwich2On")
-    @JRuleWhenItemChange(item = MyTestSwitch, to = ON)
+    @JRuleWhenItemChange(item = MyTestSwitch, to = "ON")
     public void execChangedToRule() {
         logInfo("||||| --> Executing rule MyRule: changed to on");
         JRuleItems.MySwitch2.sendCommand(ON);
@@ -80,8 +81,8 @@ This is done by acquiring a lock getTimedLock("MyLockTestRule1", 20).
 ```java
 package org.openhab.automation.jrule.rules.user;
 
-import static org.openhab.automation.jrule.rules.JRuleOnOffValue.ON;
-import static org.openhab.automation.jrule.rules.JRuleOnOffValue.OFF;
+import static org.openhab.automation.jrule.rules.value.JRuleOnOffValue.ON;
+import static org.openhab.automation.jrule.rules.value.JRuleOnOffValue.OFF;
 import static org.openhab.automation.jrule.generated.items.JRuleItemNames.MyTestSwitch2;
 import org.openhab.automation.jrule.rules.JRuleName;
 import org.openhab.automation.jrule.rules.JRuleWhenItemChange;
@@ -89,7 +90,7 @@ import org.openhab.automation.jrule.rules.JRule;
 
 public class DemoRule extends JRule {
     @JRuleName("MyLockTestRule1")
-    @JRuleWhenItemChange(item = MyTestSwitch2, from = OFF, to = ON)
+    @JRuleWhenItemChange(item = MyTestSwitch2, from = "OFF", to = "ON")
     public void execLockTestRule() {
         if (getTimedLock("MyLockTestRule1", 20)) {
             JRuleItems.MyDoorBellItem.sendCommand(ON);
@@ -110,16 +111,16 @@ When the rule is triggered, the triggered value is stored in the event.
 package org.openhab.automation.jrule.rules.user;
 
 import static org.openhab.automation.jrule.generated.items.JRuleItemNames.MyTestSwitch2;
-import org.openhab.automation.jrule.rules.event.JRuleEvent;
+import org.openhab.automation.jrule.rules.event.JRuleItemEvent;
 import org.openhab.automation.jrule.rules.JRuleName;
-import org.openhab.automation.jrule.rules.JRuleWhenItemChange;
+import org.openhab.automation.jrule.rules.JRuleWhenItemReceivedCommand;
 import org.openhab.automation.jrule.rules.JRule;
 
 public class DemoRule extends JRule {
     @JRuleName("MyEventValueTest")
     @JRuleWhenItemReceivedCommand(item = MyTestSwitch2)
-    public void myEventValueTest(JRuleEvent event) {
-        logInfo("Got value from event: {}", event.getState().getValue());
+    public void myEventValueTest(JRuleItemEvent event) {
+        logInfo("Got value from event: {}", event.getState().stringValue());
     }
 }
 ```
@@ -133,7 +134,7 @@ To add an OR statement we simply add multiple @JRuleWhenXXX statements
 package org.openhab.automation.jrule.rules.user;
 
 import static org.openhab.automation.jrule.generated.items.JRuleItemNames.MyTestNumber;
-import org.openhab.automation.jrule.rules.event.JRuleEvent;
+import org.openhab.automation.jrule.rules.event.JRuleItemEvent;
 import org.openhab.automation.jrule.rules.JRuleName;
 import org.openhab.automation.jrule.rules.JRuleWhenItemChange;
 import org.openhab.automation.jrule.rules.JRule;
@@ -142,10 +143,10 @@ public class DemoRule extends JRule {
     @JRuleName("MyNumberRule1")
     @JRuleWhenItemChange(item = MyTestNumber, from = "14", to = "10")
     @JRuleWhenItemChange(item = MyTestNumber, from = "10", to = "12")
-    public void myOrRuleNumber(JRuleEvent event) {
-        logInfo("Got change number: {}", event.getState().asStringValue());
+    public void myOrRuleNumber(JRuleItemEvent event) {
+        logInfo("Got change number: {}", event.getState().stringValue());
         // or
-        logInfo("Got change number: {}", event.getItem().getState().asStringValue());
+        logInfo("Got change number: {}", event.getItem().getState().stringValue());
     }
 }
 ```
@@ -175,7 +176,7 @@ package org.openhab.automation.jrule.rules.user;
 ```java
 package org.openhab.automation.jrule.rules.user;
 
-import static org.openhab.automation.jrule.rules.JRuleOnOffValue.ON;
+import static org.openhab.automation.jrule.rules.value.JRuleOnOffValue.ON;
 import org.openhab.automation.jrule.rules.user.JRuleUser;
 
 public class MySwitchRule extends JRuleUser {
@@ -214,15 +215,15 @@ import static org.openhab.automation.jrule.generated.items.JRuleItemNames.MyTest
 import org.openhab.automation.jrule.rules.event.JRuleEvent;
 import org.openhab.automation.jrule.rules.JRuleName;
 import org.openhab.automation.jrule.rules.event.JRuleEvent;
-import static org.openhab.automation.jrule.rules.JRuleOnOffValue.ON;
-import static org.openhab.automation.jrule.rules.JRuleOnOffValue.OFF;
+import static org.openhab.automation.jrule.rules.value.JRuleOnOffValue.ON;
+import static org.openhab.automation.jrule.rules.value.JRuleOnOffValue.OFF;
 import org.openhab.automation.jrule.rules.JRuleName;
 import org.openhab.automation.jrule.rules.JRuleWhenItemChange;
 
 public class MyTestUserRule extends JRuleUser {
 
     @JRuleName("TestUserDefinedRule")
-    @JRuleWhenItemChange(item = MyTestSwitch, from = OFF, to = ON)
+    @JRuleWhenItemChange(item = MyTestSwitch, from = "OFF", to = "ON")
     public void mySendNotificationRUle(JRuleEvent event) {
         if (timeIsOkforDisturbance()) {
             logInfo("It's ok to send a disturbing notification");
@@ -241,14 +242,14 @@ package org.openhab.automation.jrule.rules.user;
 
 import static org.openhab.automation.jrule.generated.items.JRuleItemNames.MyLightSwitch;
 import org.openhab.automation.jrule.rules.event.JRuleEvent;
-import static org.openhab.automation.jrule.rules.JRuleOnOffValue.ON;
+import static org.openhab.automation.jrule.rules.value.JRuleOnOffValue.ON;
 import org.openhab.automation.jrule.rules.JRuleName;
 import org.openhab.automation.jrule.rules.JRuleWhenItemChange;
 import org.openhab.automation.jrule.rules.JRule;
 
 public class DemoRule extends JRule {
     @JRuleName("myTimerRule")
-    @JRuleWhenItemChange(item = MyLightSwitch, to = ON)
+    @JRuleWhenItemChange(item = MyLightSwitch, to = "ON")
     public synchronized void myTimerRule(JRuleEvent event) {
         logInfo("Turning on light it will be turned off in 2 mins");
         createOrReplaceTimer(MyLightSwitch, Duration.ofMinutes(2), new Runnable() {
@@ -275,7 +276,7 @@ If the Timer is already running it will cancel it and create a new one.
 package org.openhab.automation.jrule.rules.user;
 
 import static org.openhab.automation.jrule.generated.items.JRuleItemNames.MyTestSwitch;
-import static org.openhab.automation.jrule.rules.JRuleOnOffValue.ON;
+import static org.openhab.automation.jrule.rules.value.JRuleOnOffValue.ON;
 import org.openhab.automation.jrule.rules.event.JRuleEvent;
 import org.openhab.automation.jrule.rules.JRuleName;
 import org.openhab.automation.jrule.rules.JRuleWhenItemChange;
@@ -283,7 +284,7 @@ import org.openhab.automation.jrule.rules.JRule;
 
 public class DemoRule extends JRule {
     @JRuleName("repeatRuleExample")
-    @JRuleWhenItemChange(item = MyTestSwitch, to = ON)
+    @JRuleWhenItemChange(item = MyTestSwitch, to = "ON")
     public synchronized void repeatRuleExample(JRuleEvent event) {
         createOrReplaceRepeatingTimer("myRepeatingTimer", 7, Duration.ofSeconds(10), new Runnable() {
             @Override
@@ -306,14 +307,14 @@ Note that it will not reschedule the timer, if the timer is already running it w
 package org.openhab.automation.jrule.rules.user;
 
 import static org.openhab.automation.jrule.generated.items.JRuleItemNames.MyTestSwitch;
-import static org.openhab.automation.jrule.rules.JRuleOnOffValue.ON;
+import static org.openhab.automation.jrule.rules.value.JRuleOnOffValue.ON;
 import org.openhab.automation.jrule.rules.JRuleName;
 import org.openhab.automation.jrule.rules.JRuleWhenItemChange;
 import org.openhab.automation.jrule.rules.JRule;
 
 public class DemoRule extends JRule {
     @JRuleName("timerRuleExample")
-    @JRuleWhenItemChange(item = MyTestSwitch, to = ON)
+    @JRuleWhenItemChange(item = MyTestSwitch, to = "ON")
     public synchronized void timerRuleExample(JRuleEvent event) {
         createTimer("myTimer", Duration.ofSeconds(10), new Runnable() {
             @Override
@@ -393,7 +394,7 @@ import org.openhab.automation.jrule.rules.JRule;
 
 public class DemoRule extends JRule {
     @JRuleName("testSystemTts")
-    @JRuleWhenItemChange(item = TestSystemTts, to = ON)
+    @JRuleWhenItemChange(item = TestSystemTts, to = "ON")
     public synchronized void testSystemTts(JRuleEvent event) {
         logInfo("System TTS Test");
         String message = "Testing tts! I hope you can hear it!";
@@ -433,7 +434,8 @@ Use case: A group of switches, see if status is changed, and also which member i
 package org.openhab.automation.jrule.rules.user;
 
 import static org.openhab.automation.jrule.generated.items.JRuleItemNames.MySwitchGroup;
-import org.openhab.automation.jrule.rules.event.JRuleEvent;
+import org.openhab.automation.jrule.rules.event.JRuleItemEvent;
+import org.openhab.automation.jrule.rules.value.JRuleOnOffValue;
 import org.openhab.automation.jrule.rules.JRuleName;
 import org.openhab.automation.jrule.rules.JRuleWhenItemChange;
 import org.openhab.automation.jrule.rules.JRule;
@@ -441,9 +443,9 @@ import org.openhab.automation.jrule.rules.JRule;
 public class DemoRule extends JRule {
     @JRuleName("groupMySwitchesChanged")
     @JRuleWhenItemChange(item = MySwitchGroup)
-    public synchronized void groupMySwitchGroupChanged(JRuleEvent event) {
-        final boolean groupIsOnline = ((JRuleItemEvent) event).getState().getValueAsOnOffValue() == JRuleOnOffValue.ON;
-        final String memberThatChangedStatus = ((JRuleItemEvent) event).getMemberItem.getName();
+    public synchronized void groupMySwitchGroupChanged(JRuleItemEvent event) {
+        final boolean groupIsOn = event.getState() == JRuleOnOffValue.ON;
+        final String memberThatChangedStatus = event.getMemberItem().getName();
         logInfo("Member that changed the status of the Group of switches: {}", memberThatChangedStatus);
     }
 }
@@ -457,15 +459,15 @@ Use case: A group of switches , trigger when it's changed from OFF to ON
 package org.openhab.automation.jrule.rules.user;
 
 import static org.openhab.automation.jrule.generated.items.JRuleItemNames.MySwitchGroup;
-import org.openhab.automation.jrule.rules.event.JRuleEvent;
+import org.openhab.automation.jrule.rules.event.JRuleItemEvent;
 import org.openhab.automation.jrule.rules.JRuleName;
 import org.openhab.automation.jrule.rules.JRuleWhenItemChange;
 import org.openhab.automation.jrule.rules.JRule;
 
 public class DemoRule extends JRule {
     @JRuleName("groupMySwitchesChangedOffToOn")
-    @JRuleWhenItemChange(item = MySwitchGroup, from = OFF, to = ON)
-    public synchronized void groupMySwitchesChangedOffToOn(JRuleEvent event) {
+    @JRuleWhenItemChange(item = MySwitchGroup, from = "OFF", to = "ON")
+    public synchronized void groupMySwitchesChangedOffToOn(JRuleItemEvent event) {
         logInfo("Member that changed the status of the Group from OFF to ON: {}", event.getMemberItem().getName());
     }
 }
@@ -532,7 +534,7 @@ public class DemoRule extends JRule {
     @JRuleName("testLastUpdate")
     @JRuleWhenCronTrigger(cron = "4 * * * * *")
     public void testLastUpdate(JRuleEvent event) {
-        logInfo("CRON: Running cron from string: {}", event.getState().getValue());
+        logInfo("CRON: Running cron from string: {}", event);
         ZonedDateTime lastUpdate = JRuleItems.MyCoolItem.lastUpdate("mapdb");
         DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyy-MM-dd - HH:mm:ss Z");
         String lastUpdateFormatted = lastUpdate.format(formatter);
@@ -585,7 +587,7 @@ public class DemoRule extends JRule {
 
     @JRuleName("MyCustomLoggingRule")
     @JRuleLogName("MYLOG")
-    @JRuleWhenItemChange(item = MyTestSwitch, to = ON)
+    @JRuleWhenItemChange(item = MyTestSwitch, to = "ON")
     public void execChangedToRule() {
         logInfo("||||| --> Executing rule MyRule: changed to on");
         JRuleItems.MySwitch2.sendCommand(ON);
@@ -605,7 +607,7 @@ import org.openhab.automation.jrule.rules.JRule;
 
 public class ColorRules extends JRule {
     @JRuleName("MyCustomLoggingRuleOnClass")
-    @JRuleWhenItemChange(item = MyTestSwitch, to = ON)
+    @JRuleWhenItemChange(item = MyTestSwitch, to = "ON")
     public void execChangedToRule() {
         logInfo("||||| --> Executing rule MyRule: changed to on");
         JRuleItems.MySwitch2.sendCommand(ON);
@@ -624,7 +626,7 @@ public class ColorRules extends JRule {
 package org.openhab.automation.jrule.rules.user;
 
 import static org.openhab.automation.jrule.generated.items.JRuleItemNames.MyStringValue;
-import org.openhab.automation.jrule.rules.event.JRuleEvent;
+import org.openhab.automation.jrule.rules.event.JRuleItemEvent;
 import org.openhab.automation.jrule.rules.JRuleName;
 import org.openhab.automation.jrule.rules.JRuleWhenItemReceivedCommand;
 import org.openhab.automation.jrule.rules.JRule;
@@ -632,9 +634,9 @@ import org.openhab.automation.jrule.rules.JRule;
 public class TransformationRule extends JRule {
     @JRuleName("MyTransformation")
     @JRuleWhenItemReceivedCommand(item = MyStringValue)
-    public void applyTransformation(JRuleEvent event) {
-        String transformedValue = transform("MAP(my.map):%s", event.getState().getValue());
-        logInfo("Transformed {} to {}", event.getState().getValue(), transformedValue);
+    public void applyTransformation(JRuleItemEvent event) {
+        String transformedValue = transform("MAP(my.map):%s", event.getState().stringValue());
+        logInfo("Transformed {} to {}", event.getState().stringValue(), transformedValue);
         JRuleItems.MyTransformationReceiver.sendCommand(transformedValue);
     }
 }
@@ -650,7 +652,7 @@ message is updated.
 package org.openhab.automation.jrule.rules.user;
 
 import static org.openhab.automation.jrule.generated.items.JRuleItemNames.MyDisturbanceSwitch;
-import org.openhab.automation.jrule.rules.event.JRuleEvent;
+import org.openhab.automation.jrule.rules.event.JRuleItemEvent;
 import org.openhab.automation.jrule.rules.JRuleName;
 import org.openhab.automation.jrule.rules.JRuleWhenItemReceivedCommand;
 import org.openhab.automation.jrule.rules.JRule;
@@ -660,8 +662,8 @@ public class DemoRule extends JRule {
     @JRulePrecondition(item = MyTestDisturbanceSwitch, condition = @JRuleCondition(eq = "ON"))
     @JRuleName("MyTestPreConditionRule1")
     @JRuleWhenItemReceivedCommand(item = MyMessageNotification)
-    public void testPrecondition(JRuleEvent event) {
-        String notificationMessage = ((JRuleItemEvent) event).getState().getValue();
+    public void testPrecondition(JRuleItemEvent event) {
+        String notificationMessage = event.getState().stringValue();
         logInfo("It is ok to send notification: {}", notificationMessage);
         // JRuleItems.MySendNoticationItemMqtt.sendCommand(notificationMessage);
     }
@@ -681,14 +683,14 @@ import static org.openhab.automation.jrule.generated.items.JRuleItemNames.MyMoti
 import org.openhab.automation.jrule.rules.event.JRuleEvent;
 import org.openhab.automation.jrule.rules.JRuleName;
 import org.openhab.automation.jrule.rules.JRuleWhenItemChange;
-import static org.openhab.automation.jrule.rules.JRuleOnOffValue.ON;
-import static org.openhab.automation.jrule.rules.JRuleOnOffValue.OFF;
+import static org.openhab.automation.jrule.rules.value.JRuleOnOffValue.ON;
+import static org.openhab.automation.jrule.rules.value.JRuleOnOffValue.OFF;
 import org.openhab.automation.jrule.rules.JRule;
 
 public class DemoRule extends JRule {
     @JRulePrecondition(item = MyTestTemperatureSensor, gt = 30)
     @JRuleName("MyTestPreConditionRuleTemperature")
-    @JRuleWhenItemChange(item = MyMotionDetector, from = OFF, to = ON)
+    @JRuleWhenItemChange(item = MyMotionDetector, from = "OFF", to = "ON")
     public void testPrecondition(JRuleEvent event) {
         logInfo("Temperature is above 30 and we should start the fan since the motiondetector is triggered");
         JRuleItems.MyFan.sendCommand(ON);
@@ -702,7 +704,8 @@ public class DemoRule extends JRule {
 package org.openhab.automation.jrule.rules.user;
 
 import static org.openhab.automation.jrule.generated.items.JRuleItemNames.MyTestMeterPower;
-import org.openhab.automation.jrule.rules.event.JRuleEvent;
+import org.openhab.automation.jrule.rules.event.JRuleItemEvent;
+import org.openhab.automation.jrule.rules.value.JRuleDecimalValue;
 import org.openhab.automation.jrule.rules.JRuleName;
 import org.openhab.automation.jrule.rules.JRuleWhenItemChange;
 import org.openhab.automation.jrule.rules.JRule;
@@ -710,9 +713,10 @@ import org.openhab.automation.jrule.rules.JRule;
 public class DemoRule extends JRule {
     @JRuleName("testQuantityPowerWatt")
     @JRuleWhenItemChange(item = MyTestMeterPower)
-    public void testQuantityPower(JRuleEvent event) {
-        logInfo("TestQuantity power will send this value as Watt: {}", event.getState().getValue());
-        JRuleItems.TestPowerQuantityType.sendCommand(event.getState().getValueAsDouble(), "W");
+    public void testQuantityPower(JRuleItemEvent event) {
+        double power = event.getState().as(JRuleDecimalValue.class).doubleValue();
+        logInfo("TestQuantity power will send this value as Watt: {}", power);
+        JRuleItems.TestPowerQuantityType.sendCommand(power, "W");
     }
 }
 ```
@@ -730,7 +734,7 @@ import org.openhab.automation.jrule.rules.JRule;
 
 public class DemoRule extends JRule {
     @JRuleName("testForName")
-    @JRuleWhenItemChange(item = MyTestSwitch, to = ON)
+    @JRuleWhenItemChange(item = MyTestSwitch, to = "ON")
     public void testForName(JRuleEvent event) {
         JRuleSwitchItem switchItem = JRuleSwitchItem.forName("MyOtherTestSwitch");
         switchItem.sendItemCommand(OFF);
@@ -754,7 +758,7 @@ import org.openhab.automation.jrule.rules.JRule;
 
 public class DemoRule extends JRule {
     @JRuleName("testForNameOptional")
-    @JRuleWhenItemChange(item = MyTestSwitch, to = ON)
+    @JRuleWhenItemChange(item = MyTestSwitch, to = "ON")
     public void testForName(JRuleEvent event) {
         JRuleSwitchItem.forNameOptional("MyOtherTestSwitch").ifPresent(item -> item.sendCommand(true));
     }
@@ -771,18 +775,18 @@ package org.openhab.automation.jrule.rules.user;
 
 import static org.openhab.automation.jrule.generated.items.JRuleItemNames.MyTestSwitch1;
 import static org.openhab.automation.jrule.generated.items.JRuleItemNames.MyTestSwitch2;
-import org.openhab.automation.jrule.rules.event.JRuleEvent;
+import org.openhab.automation.jrule.rules.event.JRuleItemEvent;
 import org.openhab.automation.jrule.rules.JRuleName;
 import org.openhab.automation.jrule.rules.JRuleWhenItemChange;
 import org.openhab.automation.jrule.rules.JRule;
 
 public class DemoRule extends JRule {
     @JRuleName("triggerNameExample")
-    @JRuleWhenItemChange(item = MyTestSwitch1, to = ON)
-    @JRuleWhenItemChange(item = MyTestSwitch2, to = ON)
-    public void triggerNameExample(JRuleEvent event) {
+    @JRuleWhenItemChange(item = MyTestSwitch1, to = "ON")
+    @JRuleWhenItemChange(item = MyTestSwitch2, to = "ON")
+    public void triggerNameExample(JRuleItemEvent event) {
         logInfo("The rule was triggered by the following item: {}", event.getItem().getName());
-        logInfo("The rule was Old Value was: {} and new value: {}", event.getOldState().getValue(), event.getState().getValue());
+        logInfo("Old value was: {} and new value: {}", event.getOldState(), event.getState());
     }
 }
 ```
@@ -822,7 +826,7 @@ import org.openhab.automation.jrule.rules.JRule;
 
 public class DemoRule extends JRule {
     @JRuleName("testItems")
-    @JRuleWhenItemChange(item = MyTestSwitch, to = ON)
+    @JRuleWhenItemChange(item = MyTestSwitch, to = "ON")
     public void testItems(JRuleEvent event) {
         JRuleItems.MyOtherTestSwitch.getState();
     }
@@ -876,15 +880,16 @@ public class DemoRule extends JRule {
 ```java
 package org.openhab.automation.jrule.rules.user;
 
-import org.openhab.automation.jrule.rules.event.JRuleEvent;
+import org.openhab.automation.jrule.rules.event.JRuleThingEvent;
 import org.openhab.automation.jrule.rules.JRuleName;
 import org.openhab.automation.jrule.rules.JRuleWhenThingTrigger;
 import org.openhab.automation.jrule.rules.JRule;
+import org.openhab.automation.jrule.things.JRuleThingStatus;
 
 public class DemoRule extends JRule {
     @JRuleName("Log every thing that goes offline")
     @JRuleWhenThingTrigger(from = JRuleThingStatus.ONLINE)
-    public void startTrackingNonOnlineThing(JRuleEvent event) {
+    public void startTrackingNonOnlineThing(JRuleThingEvent event) {
         String offlineThingUID = event.getThing();
         // ...
     }
@@ -905,7 +910,7 @@ import org.openhab.automation.jrule.rules.JRule;
 
 public class DemoRule extends JRule {
     @JRuleName("PushOverTest")
-    @JRuleWhenItemChange(item = MyTestSendPushOverButton, to = ON)
+    @JRuleWhenItemChange(item = MyTestSendPushOverButton, to = "ON")
     public void testPower(JRuleEvent event) {
         logInfo("Sending Test message using pushover via actions");
         JRuleActions.pushoverPushoverAccountXYZ.sendMessage("MyMessage", "MyTitle");
@@ -920,7 +925,8 @@ Alternatively you could just listen to just Group changes or (real) Item changes
 ```java
 package org.openhab.automation.jrule.rules.user;
 
-import org.openhab.automation.jrule.rules.event.JRuleEvent;
+import org.openhab.automation.jrule.rules.event.JRuleItemEvent;
+import org.openhab.automation.jrule.rules.JRuleMemberOf;
 import org.openhab.automation.jrule.rules.JRuleName;
 import org.openhab.automation.jrule.rules.JRuleWhenItemReceivedUpdate;
 import org.openhab.automation.jrule.rules.JRule;
@@ -931,7 +937,7 @@ public class DemoRule extends JRule {
 //@JRuleWhenItemReceivedUpdate(item = MySwitchGroup, memberOf = JRuleMemberOf.Items) // .. or this
 //@JRuleWhenItemReceivedUpdate(item = MySwitchGroup, memberOf = JRuleMemberOf.Groups) // .. or this
     public synchronized void memberOfUpdateTrigger(JRuleItemEvent event) {
-        final String memberThatChangedStatus = event.getMemberName();
+        final String memberThatChangedStatus = event.getMemberItem().getName();
         logInfo("Member that changed the status of the Group of switches: {}", memberThatChangedStatus);
     }
 }
@@ -1272,17 +1278,90 @@ Use case: receive push notification on mobile phone about important events
 ```java
 package org.openhab.automation.jrule.rules.user;
 
+import static org.openhab.automation.jrule.generated.moduleactions.JRuleModuleActions.notificationSendExtendedBroadcastNotification;
+
 import org.openhab.automation.jrule.rules.event.JRuleEvent;
 import org.openhab.automation.jrule.rules.JRuleName;
 import org.openhab.automation.jrule.rules.JRuleWhenThingTrigger;
 import org.openhab.automation.jrule.rules.JRule;
-import org.openhab.automation.jrule.generated.moduleactions.JRuleModuleActions.notificationSendExtendedBroadcastNotification;
+import org.openhab.automation.jrule.things.JRuleThingStatus;
 
 public class MyOpenhabNotification extends JRule {
     @JRuleName("Send Push-Notification over MyOpenhab")
-    @JRuleWhenThingTrigger(from = JRuleThingStatus.ONLINE)
+    @JRuleWhenThingTrigger(to = JRuleThingStatus.ONLINE)
     public void notifyAboutOnlineThing(JRuleEvent event) {
-        notificationSendExtendedBroadcastNotification("a thing went online", "lightbulb", "thingOnlineNotification")
+        notificationSendExtendedBroadcastNotification("a thing went online", "lightbulb", "info");
+    }
+}
+```
+
+### Example 48 - Rule inheritance
+
+Use case: Define reusable abstract rule classes and share them across multiple installations/rule sets.
+
+Rule methods declared in an abstract superclass are registered for every concrete subclass, each with its own rule UID
+(`<subclass>.<method>`, for example `Site1ThingMonitoring.thingWentOffline`), so the same base class can be extended
+several times. The rule name comes from `@JRuleName` on the base class method, so all subclasses show the same name in
+the openHAB UI: tell them apart by the UID. Likewise, the source of commands and updates sent from an inherited rule
+method (`JRuleItemEvent.getSource()`) names the class that declares the method, not the subclass.
+
+Method annotations are not inherited in Java: if a subclass overrides a rule method, only the annotations on the
+overriding method apply. Override without `@JRuleName` to remove an inherited rule from a subclass, or with new trigger
+annotations to change when it runs. Rules are not inherited from a concrete superclass: it is a rule class of its own
+and registers its rules itself.
+
+```java
+package org.openhab.automation.jrule.rules.user;
+
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
+
+import org.openhab.automation.jrule.rules.JRule;
+import org.openhab.automation.jrule.rules.JRuleName;
+import org.openhab.automation.jrule.rules.JRuleWhenThingTrigger;
+import org.openhab.automation.jrule.rules.event.JRuleThingEvent;
+import org.openhab.automation.jrule.things.JRuleThingStatus;
+
+public abstract class AbstractThingMonitoringRule extends JRule {
+
+    private final Set<String> ignoredThings = ConcurrentHashMap.newKeySet();
+
+    protected void addIgnoredThing(String thingUID) {
+        ignoredThings.add(thingUID);
+    }
+
+    @JRuleName("Device monitoring - Log things going offline")
+    @JRuleWhenThingTrigger(from = JRuleThingStatus.ONLINE)
+    public void thingWentOffline(JRuleThingEvent thingEvent) {
+        if (!ignoredThings.contains(thingEvent.getThing())) {
+            logWarn("Thing {} went offline: {}", thingEvent.getThing(), thingEvent.getStatus());
+        }
+    }
+}
+```
+
+```java
+package org.openhab.automation.jrule.rules.user;
+
+import org.openhab.automation.jrule.generated.things.JRuleThings;
+
+// Concrete class for site 1 (separate file)
+public class Site1ThingMonitoring extends AbstractThingMonitoringRule {
+    public Site1ThingMonitoring() {
+        addIgnoredThing(JRuleThings.my_tv_that_is_offline_when_switched_off.getThingUID());
+    }
+}
+```
+
+```java
+package org.openhab.automation.jrule.rules.user;
+
+import org.openhab.automation.jrule.generated.things.JRuleThings;
+
+// Concrete class for site 2 (separate file)
+public class Site2ThingMonitoring extends AbstractThingMonitoringRule {
+    public Site2ThingMonitoring() {
+        addIgnoredThing(JRuleThings.beacon_that_goes_offline_when_not_used.getThingUID());
     }
 }
 ```

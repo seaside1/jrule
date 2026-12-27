@@ -13,8 +13,8 @@
 package org.openhab.automation.jrule.internal.rules;
 
 import java.time.ZonedDateTime;
-import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.stream.Collectors;
 
 import org.openhab.core.events.Event;
@@ -30,7 +30,8 @@ import org.openhab.core.items.events.ItemStateEvent;
  */
 public class CollectingEventPublisher implements EventPublisher {
 
-    private final List<Container> events = new ArrayList<>();
+    // Timer callbacks post from several threads at once, so the list must be thread safe
+    private final List<Container> events = new CopyOnWriteArrayList<>();
 
     @Override
     public void post(Event event) throws IllegalArgumentException, IllegalStateException {

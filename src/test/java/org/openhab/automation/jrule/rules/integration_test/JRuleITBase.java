@@ -417,6 +417,16 @@ public abstract class JRuleITBase {
         Assertions.assertTrue(notContainsLine(ruleLogLine, logLines));
     }
 
+    /**
+     * Waits until the log holds exactly the expected number of lines containing the text, and the count stays
+     * there for 2 seconds, so that late duplicates are caught too.
+     */
+    protected void verifyLogEntryCount(String text, long expected) {
+        Awaitility.await("log entry count: " + text).pollDelay(200, TimeUnit.MILLISECONDS).during(2, TimeUnit.SECONDS)
+                .atMost(10, TimeUnit.SECONDS)
+                .until(() -> logLines.stream().filter(l -> l.contains(text)).count(), c -> c == expected);
+    }
+
     protected void verifyCommandEventFor(String itemName) {
         verifyLogEntry(String.format("Item '%s' received command", itemName));
     }

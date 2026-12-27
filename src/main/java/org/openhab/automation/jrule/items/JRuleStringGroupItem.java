@@ -47,7 +47,6 @@ public interface JRuleStringGroupItem extends JRuleStringItem, JRuleGroupItem<JR
 
     default void sendCommand(JRuleStringValue command) {
         JRuleEventHandler.get().sendCommand(getName(), command);
-        JRuleEventHandler.get().getGroupMemberItems(getName(), false).forEach(i -> i.sendUncheckedCommand(command));
     }
 
     default void postUpdate(JRuleStringValue state) {
@@ -57,8 +56,6 @@ public interface JRuleStringGroupItem extends JRuleStringItem, JRuleGroupItem<JR
 
     default void sendCommand(String command) {
         JRuleEventHandler.get().sendCommand(getName(), new JRuleStringValue(command));
-        JRuleEventHandler.get().getGroupMemberItems(getName(), false)
-                .forEach(i -> i.sendUncheckedCommand(new JRuleStringValue(command)));
     }
 
     default void postUpdate(String state) {

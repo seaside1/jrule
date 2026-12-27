@@ -116,7 +116,7 @@ import static org.openhab.automation.jrule.generated.items.JRuleItemNames.MyTest
 
 public class MySwitchRule extends JRule {
     @JRuleName("MySwitchRule")
-    @JRuleWhenItemChange(item = MyTestSwitch, from = OFF, to = ON)
+    @JRuleWhenItemChange(item = MyTestSwitch, from = "OFF", to = "ON")
     public void execOffToOnRule() {
         logInfo("||||| --> Hello World!");
     }
@@ -261,7 +261,10 @@ Logging from rule can be done in 3 different ways
 * `org.openhab.automation.jrule.generated.items.JRuleItems` contains a field for each `Item`. You can send
   commands/updates and access state/label/metadata
 * `org.openhab.automation.jrule.generated.items.JRuleItemNames` contains an `Item` name field for each item for item
-  name safety in annotations etc.
+  name safety in annotations etc. Each field also carries a `@JRuleItemDefinition` annotation with the item's `name`,
+  `type` and `groupNames`, so the registry data is available by reflection at runtime, for instance to pick every
+  item belonging to a given group without querying the registry. `type` is the item's registry type, which is
+  plain `Group` for a group item - its base item type is not part of the annotation.
 
 ### JRuleThings
 
@@ -302,6 +305,20 @@ These are method inherited from the JRule superclass.
 | `sendCommand`                        | Send a command to an item                                               |
 | `postUpdate`                         | Post a state update to an item                                          |
 | `logXXX`                             | Log a Debug/Info/Warn/Error message                                     |
+
+The `create*Timer` methods return a `JRuleTimer`, which carries a few methods of its own:
+
+| Method                  | Description                                                                       |
+|-------------------------|-----------------------------------------------------------------------------------|
+| `cancel`                | Cancel the pending callback                                                       |
+| `isRunning` / `isDone`  | Whether the callback is still pending / has run                                   |
+| `create*TimerAfter`     | Chain another timer, its delay counted from this one's                            |
+| `rescheduleTimer`       | Replace this timer with a new delay                                               |
+
+`JRuleTimer` also has an `invoke` method, which runs the callback right away and leaves the schedule alone. It is meant
+for rule tests only, so they do not have to wait for the delay to pass: calling it from a rule or from a timer callback
+throws a `JRuleRuntimeException`. On a cancelled timer it does nothing apart from logging a warning. An exception thrown
+by the callback reaches the caller of `invoke`, so a failing callback fails the test.
 
 ## GUI support
 

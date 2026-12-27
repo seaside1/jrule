@@ -37,4 +37,13 @@ class JRuleQuantityGroupItemTest extends JRuleQuantityItemTest {
                 .map(JRuleQuantityItem::getStateAsQuantity).toList();
         Assertions.assertEquals(3, set.size());
     }
+
+    @Test
+    public void testSendCommandOverloadsOnlyToGroup() {
+        JRuleQuantityGroupItem item = (JRuleQuantityGroupItem) getJRuleItem();
+        item.sendCommand(new JRuleQuantityValue("1 V"));
+        item.sendCommand(2.5, "V");
+        item.sendCommand(3, "V");
+        verifyCommandsSentOnlyToGroup(3);
+    }
 }

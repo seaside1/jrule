@@ -26,6 +26,7 @@ import java.util.stream.Collectors;
 
 import org.openhab.automation.jrule.exception.JRuleExecutionException;
 import org.openhab.automation.jrule.items.*;
+import org.openhab.automation.jrule.items.JRuleSwitchGroupItem;
 import org.openhab.automation.jrule.items.metadata.JRuleItemMetadata;
 import org.openhab.automation.jrule.rules.*;
 import org.openhab.automation.jrule.rules.event.JRuleChannelEvent;
@@ -33,6 +34,7 @@ import org.openhab.automation.jrule.rules.event.JRuleItemEvent;
 import org.openhab.automation.jrule.rules.event.JRuleThingEvent;
 import org.openhab.automation.jrule.rules.event.JRuleTimerEvent;
 import org.openhab.automation.jrule.rules.value.*;
+import org.openhab.automation.jrule.rules.value.JRuleOnOffValue;
 import org.openhab.automation.jrule.things.JRuleChannel;
 import org.openhab.automation.jrule.things.JRuleSubThing;
 import org.openhab.automation.jrule.things.JRuleThingRegistry;
@@ -119,6 +121,14 @@ public class TestRules extends JRule {
     public static final String COMMAND_GROUPS = "groups";
     public static final String NAME_TRIGGER_ON_GROUP_STATE_CHANGE = "trigger on group state change";
     public static final String ITEM_SWITCH_GROUP_OR = "SwitchGroupOr";
+    public static final String ITEM_GROUP_COMMAND_TRIGGER = "Group_Command_Trigger";
+    public static final String ITEM_GROUP_UPDATE_TRIGGER = "Group_Update_Trigger";
+    public static final String ITEM_GROUP_COMMAND_TARGET = "Group_Command_Target";
+    public static final String ITEM_GROUP_COMMAND_SUBGROUP = "Group_Command_SubGroup";
+    public static final String ITEM_GROUP_COMMAND_MEMBER1 = "Group_Command_Member1";
+    public static final String ITEM_GROUP_COMMAND_MEMBER2 = "Group_Command_Member2";
+    public static final String NAME_SEND_COMMAND_TO_GROUP = "send command to group";
+    public static final String NAME_POST_UPDATE_TO_GROUP = "post update to group";
     public static final String TAG_CUSTOM = "custom";
     public static final String EVENT_COMMAND_SOURCE_POST = "Item received command from POST";
     public static final String EVENT_COMMAND_SOURCE_INTERMEDIATE = "Item received command from first rule";
@@ -648,5 +658,17 @@ public class TestRules extends JRule {
         Method actionMethod = fieldInstance.getClass().getDeclaredMethod(methodName,
                 Arrays.stream(args).map(Object::getClass).toArray((IntFunction<Class<?>[]>) Class[]::new));
         actionMethod.invoke(fieldInstance, args);
+    }
+
+    @JRuleName(NAME_SEND_COMMAND_TO_GROUP)
+    @JRuleWhenItemReceivedCommand(item = ITEM_GROUP_COMMAND_TRIGGER)
+    public void sendCommandToGroup(JRuleItemEvent event) {
+        JRuleSwitchGroupItem.forName(ITEM_GROUP_COMMAND_TARGET).sendCommand(JRuleOnOffValue.ON);
+    }
+
+    @JRuleName(NAME_POST_UPDATE_TO_GROUP)
+    @JRuleWhenItemReceivedCommand(item = ITEM_GROUP_UPDATE_TRIGGER)
+    public void postUpdateToGroup(JRuleItemEvent event) {
+        JRuleSwitchGroupItem.forName(ITEM_GROUP_COMMAND_TARGET).postUpdate(JRuleOnOffValue.ON);
     }
 }

@@ -18,6 +18,8 @@ import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.openhab.automation.jrule.internal.items.JRuleInternalColorGroupItem;
 import org.openhab.automation.jrule.rules.value.JRuleHsbValue;
+import org.openhab.automation.jrule.rules.value.JRuleIncreaseDecreaseValue;
+import org.openhab.automation.jrule.rules.value.JRulePercentValue;
 
 /**
  * The {@link JRuleColorGroupItemTest}
@@ -35,5 +37,16 @@ class JRuleColorGroupItemTest extends JRuleColorItemTest {
         List<JRuleHsbValue> set = JRuleColorGroupItem.forName(GROUP_NAME).memberItems().stream()
                 .map(JRuleColorItem::getStateAsHsb).toList();
         Assertions.assertEquals(3, set.size());
+    }
+
+    @Test
+    public void testSendCommandOverloadsOnlyToGroup() {
+        JRuleColorGroupItem item = (JRuleColorGroupItem) getJRuleItem();
+        item.sendCommand(new JRuleHsbValue(120, 100, 50));
+        item.sendCommand(new JRulePercentValue(30));
+        item.sendCommand(40);
+        item.sendCommand(JRuleIncreaseDecreaseValue.DECREASE);
+        item.sendCommand(false);
+        verifyCommandsSentOnlyToGroup(5);
     }
 }

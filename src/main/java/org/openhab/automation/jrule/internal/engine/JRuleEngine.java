@@ -14,14 +14,19 @@ package org.openhab.automation.jrule.internal.engine;
 
 import java.beans.PropertyChangeEvent;
 import java.beans.PropertyChangeListener;
+import java.lang.reflect.GenericArrayType;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
+import java.lang.reflect.TypeVariable;
 import java.time.Duration;
 import java.util.Arrays;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.LinkedBlockingQueue;
@@ -32,6 +37,7 @@ import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.BiConsumer;
 import java.util.function.Function;
 import java.util.function.Predicate;
+import java.util.stream.Collectors;
 
 import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.exception.ExceptionUtils;
@@ -73,9 +79,11 @@ import org.openhab.core.items.Item;
 import org.openhab.core.items.ItemNotFoundException;
 import org.openhab.core.items.ItemRegistry;
 import org.openhab.core.items.events.ItemEvent;
+import org.openhab.core.library.types.DecimalType;
 import org.openhab.core.library.types.QuantityType;
 import org.openhab.core.persistence.PersistenceServiceRegistry;
 import org.openhab.core.scheduler.CronScheduler;
+import org.openhab.core.types.State;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.slf4j.MDC;
@@ -98,20 +106,13 @@ public class JRuleEngine implements PropertyChangeListener {
     private final Logger logger = LoggerFactory.getLogger(JRuleEngine.class);
     protected ItemRegistry itemRegistry;
     protected JRuleLoadingStatistics ruleLoadingStatistics;
-    private static volatile JRuleEngine instance;
+    private static final JRuleEngine INSTANCE = new JRuleEngine();
 
     JRuleRuleProvider ruleProvider;
     private PersistenceServiceRegistry persistenceServiceRegistry;
 
     public static JRuleEngine get() {
-        if (instance == null) {
-            synchronized (JRuleEngine.class) {
-                if (instance == null) {
-                    instance = new JRuleEngine();
-                }
-            }
-        }
-        return instance;
+        return INSTANCE;
     }
 
     private JRuleEngine() {
@@ -121,9 +122,109 @@ public class JRuleEngine implements PropertyChangeListener {
     public void add(JRule jRule, boolean enableRule) {
         logDebug("Adding rule: {}, enabled: {}", jRule, enableRule);
         ruleLoadingStatistics.addRuleClass();
-        Arrays.stream(jRule.getClass().getDeclaredMethods()).filter(method -> !method.getName().startsWith("lambda$"))
-                .filter(method -> method.getDeclaringClass().equals(jRule.getClass())) // Skip inherited methods
-                .forEach(method -> this.add(method, jRule, enableRule));
+        findRuleMethods(jRule.getClass()).forEach(method -> this.add(method, jRule, enableRule));
+    }
+
+    /**
+     * Find all rule methods (annotated with {@link JRuleName}) declared in the given rule class or any of its
+     * superclasses below {@link JRule}. Method annotations are not inherited in Java, so if a subclass overrides a
+     * method only the annotations on the overriding method count: overriding a rule method without
+     * {@link JRuleName} removes that rule from the subclass.
+     * <p>
+     * Rules are only inherited from abstract superclasses. A concrete superclass is a rule class of its own and
+     * registers its rules itself (including the ones it inherits), so a subclass of it does not register them again.
+     */
+    List<Method> findRuleMethods(Class<?> ruleClass) {
+        Map<String, Method> mostSpecific = new LinkedHashMap<>();
+        Set<Class<?>> inheritFrom = new HashSet<>();
+        boolean onlyAbstractSoFar = true;
+        for (Class<?> current = ruleClass; current != null && JRule.class.isAssignableFrom(current)
+                && current != JRule.class; current = current.getSuperclass()) {
+            if (current != ruleClass && !Modifier.isAbstract(current.getModifiers())) {
+                onlyAbstractSoFar = false;
+            }
+            if (onlyAbstractSoFar) {
+                inheritFrom.add(current);
+            }
+            Method[] declaredMethods = current.getDeclaredMethods();
+            // Real methods before bridges, so a bridge never takes the signature of a method declared in the same class
+            for (Method method : declaredMethods) {
+                // Static rule methods are only registered on the class that declares them, as before inheritance
+                if (method.isSynthetic() || (Modifier.isStatic(method.getModifiers()) && current != ruleClass)
+                        || method.getName().startsWith("lambda$")) {
+                    continue;
+                }
+                putMostSpecific(mostSpecific, signature(method), method);
+            }
+            // An override of a generic superclass method has a different erased signature than the method it
+            // overrides; only its bridge has the superclass signature, so the bridge must hide the superclass method
+            for (Method method : declaredMethods) {
+                if (method.isBridge() && !Modifier.isStatic(method.getModifiers())
+                        && bridgesGenericOverride(current, method)) {
+                    putMostSpecific(mostSpecific, signature(method), method);
+                }
+            }
+        }
+        return mostSpecific.values().stream()
+                .filter(method -> !method.isBridge() && method.isAnnotationPresent(JRuleName.class))
+                .filter(method -> inheritFrom.contains(method.getDeclaringClass())).collect(Collectors.toList());
+    }
+
+    private void putMostSpecific(Map<String, Method> mostSpecific, String signature, Method method) {
+        Method existing = mostSpecific.putIfAbsent(signature, method);
+        if (existing != null && method.isAnnotationPresent(JRuleName.class)
+                && !existing.isAnnotationPresent(JRuleName.class)) {
+            logDebug("Rule method {} of class {} is removed by an override without @JRuleName in class {}",
+                    method.getName(), method.getDeclaringClass().getName(), existing.getDeclaringClass().getName());
+        }
+    }
+
+    private static String signature(Method method) {
+        // Private and static methods are not overridden, so they must not hide a superclass method of the same
+        // signature
+        String signature = method.getName() + Arrays.toString(method.getParameterTypes());
+        return Modifier.isPrivate(method.getModifiers()) || Modifier.isStatic(method.getModifiers())
+                ? method.getDeclaringClass().getName() + "#" + signature
+                : signature;
+    }
+
+    /**
+     * Tells a bridge generated for an override of a generic superclass method apart from a visibility bridge, which
+     * javac generates when a public class inherits a public method from a non-public superclass. A visibility bridge
+     * does not override anything, so it must not hide the superclass method. A generic override bridge always
+     * comes with the overriding method in the same class, with the same name and narrower parameter types.
+     */
+    private static boolean bridgesGenericOverride(Class<?> declaringClass, Method bridge) {
+        boolean hasNarrowerOverride = Arrays.stream(declaringClass.getDeclaredMethods())
+                .anyMatch(method -> !method.isBridge() && !Modifier.isStatic(method.getModifiers())
+                        && method.getName().equals(bridge.getName())
+                        && isNarrowerParameterList(method.getParameterTypes(), bridge.getParameterTypes()));
+        if (!hasNarrowerOverride) {
+            return false;
+        }
+        for (Class<?> current = declaringClass.getSuperclass(); current != null; current = current.getSuperclass()) {
+            for (Method overridden : current.getDeclaredMethods()) {
+                if (!overridden.isBridge() && overridden.getName().equals(bridge.getName())
+                        && Arrays.equals(overridden.getParameterTypes(), bridge.getParameterTypes())) {
+                    return Arrays.stream(overridden.getGenericParameterTypes())
+                            .anyMatch(type -> type instanceof TypeVariable || type instanceof GenericArrayType);
+                }
+            }
+        }
+        return false;
+    }
+
+    private static boolean isNarrowerParameterList(Class<?>[] parameterTypes, Class<?>[] bridgeParameterTypes) {
+        if (parameterTypes.length != bridgeParameterTypes.length
+                || Arrays.equals(parameterTypes, bridgeParameterTypes)) {
+            return false;
+        }
+        for (int i = 0; i < parameterTypes.length; i++) {
+            if (!bridgeParameterTypes[i].isAssignableFrom(parameterTypes[i])) {
+                return false;
+            }
+        }
+        return true;
     }
 
     public void addDynamicWhenReceivedCommand(Method method, JRule jRule, String ruleName, List<String> items) {
@@ -139,16 +240,17 @@ public class JRuleEngine implements PropertyChangeListener {
     private void add(Method method, JRule jRule, boolean enableRule) {
         logDebug("Adding rule method: {}", method.getName());
 
-        if (!method.isAnnotationPresent(JRuleName.class)) {
-            logDebug("Skipping method {} on class {} since JRuleName annotation is missing", method.getName(),
-                    jRule.getClass().getName());
-            return;
-        }
-
         // Check if method is public, else execution will fail at runtime
         boolean isPublic = (method.getModifiers() & Modifier.PUBLIC) != 0;
         if (!isPublic) {
             logWarn("Skipping non-public method {} on class {}", method.getName(), jRule.getClass().getName());
+            return;
+        }
+        // A public rule method declared in a non-public (e.g. package-private abstract) superclass cannot be invoked
+        // reflectively from the engine without making it accessible
+        if (!Modifier.isPublic(method.getDeclaringClass().getModifiers()) && !method.trySetAccessible()) {
+            logWarn("Skipping method {} on class {}: declared in non-public class {} and cannot be made accessible",
+                    method.getName(), jRule.getClass().getName(), method.getDeclaringClass().getName());
             return;
         }
         // Check if method has none or a single parameter
@@ -286,37 +388,47 @@ public class JRuleEngine implements PropertyChangeListener {
             } catch (ItemNotFoundException e) {
                 throw new JRuleItemNotFoundException("Cannot find item for precondition", e);
             }
-            final String state = item.getState().toString();
-            if (context.getEq().isPresent() && context.getEq().filter(state::equals).isEmpty()) {
-                logDebug("precondition mismatch: {} = {}", state, context.getEq().get());
+
+            final State state = item.getState();
+            final String stateAsString = state.toString();
+
+            if (context.getEq().isPresent() && context.getEq().filter(stateAsString::equals).isEmpty()) {
+                logDebug("precondition mismatch: {} = {}", stateAsString, context.getEq().get());
                 return false;
             }
-            if (context.getNeq().isPresent() && context.getNeq().filter(ref -> !state.equals(ref)).isEmpty()) {
-                logDebug("precondition mismatch: {} != {}", state, context.getNeq().get());
-                return false;
-            }
-            if (context.getLt().isPresent()
-                    && context.getLt().filter(ref -> QuantityType.valueOf(state).doubleValue() < ref).isEmpty()) {
-                logDebug("precondition mismatch: {} < {}", state, context.getLt().get());
-                return false;
-            }
-            if (context.getLte().isPresent()
-                    && context.getLte().filter(ref -> QuantityType.valueOf(state).doubleValue() <= ref).isEmpty()) {
-                logDebug("precondition mismatch: {} <= {}", state, context.getLte().get());
-                return false;
-            }
-            if (context.getGt().isPresent()
-                    && context.getGt().filter(ref -> QuantityType.valueOf(state).doubleValue() > ref).isEmpty()) {
-                logDebug("precondition mismatch: {} > {}", state, context.getGt().get());
-                return false;
-            }
-            if (context.getGte().isPresent()
-                    && context.getGte().filter(ref -> QuantityType.valueOf(state).doubleValue() >= ref).isEmpty()) {
-                logDebug("precondition mismatch: {} >= {}", state, context.getGte().get());
+            if (context.getNeq().isPresent() && context.getNeq().filter(ref -> !stateAsString.equals(ref)).isEmpty()) {
+                logDebug("precondition mismatch: {} != {}", stateAsString, context.getNeq().get());
                 return false;
             }
 
-            logDebug("precondition match: {} matches {}", state, context);
+            // lt/lte/gt/gte only match numeric states (DecimalType incl. PercentType, QuantityType); UNDEF/NULL or
+            // other non-numeric states never match
+            final Double numericState = (state instanceof DecimalType || state instanceof QuantityType)
+                    ? ((Number) state).doubleValue()
+                    : null;
+
+            if (context.getLt().isPresent()
+                    && (numericState == null || context.getLt().filter(ref -> numericState < ref).isEmpty())) {
+                logDebug("precondition mismatch: {} < {}", stateAsString, context.getLt().get());
+                return false;
+            }
+            if (context.getLte().isPresent()
+                    && (numericState == null || context.getLte().filter(ref -> numericState <= ref).isEmpty())) {
+                logDebug("precondition mismatch: {} <= {}", stateAsString, context.getLte().get());
+                return false;
+            }
+            if (context.getGt().isPresent()
+                    && (numericState == null || context.getGt().filter(ref -> numericState > ref).isEmpty())) {
+                logDebug("precondition mismatch: {} > {}", stateAsString, context.getGt().get());
+                return false;
+            }
+            if (context.getGte().isPresent()
+                    && (numericState == null || context.getGte().filter(ref -> numericState >= ref).isEmpty())) {
+                logDebug("precondition mismatch: {} >= {}", stateAsString, context.getGte().get());
+                return false;
+            }
+
+            logDebug("precondition match: {} matches {}", stateAsString, context);
             return true;
         });
     }

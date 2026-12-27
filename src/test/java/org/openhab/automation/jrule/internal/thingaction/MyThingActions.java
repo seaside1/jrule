@@ -47,6 +47,13 @@ public class MyThingActions implements ThingActions {
         return 0;
     }
 
+    @RuleAction(label = "nonIdentifierInputNames")
+    public String nonIdentifierInputNames(@ActionInput(name = "Device Id") Long deviceId,
+            @ActionInput(name = "class") String clazz, @ActionInput(name = "device-id") String other,
+            @ActionInput(name = "1st value") int first) {
+        return deviceId + clazz + other + first;
+    }
+
     @RuleAction(label = "doSomethingAbstract")
     public int doSomethingAbstract(@ActionInput(name = "value") Command value) {
         return 10;

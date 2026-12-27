@@ -17,6 +17,8 @@ import java.util.List;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.openhab.automation.jrule.internal.items.JRuleInternalDimmerGroupItem;
+import org.openhab.automation.jrule.rules.value.JRuleIncreaseDecreaseValue;
+import org.openhab.automation.jrule.rules.value.JRuleOnOffValue;
 import org.openhab.automation.jrule.rules.value.JRulePercentValue;
 
 /**
@@ -35,5 +37,16 @@ class JRuleDimmerGroupItemTest extends JRuleDimmerItemTest {
         List<JRulePercentValue> set = JRuleDimmerGroupItem.forName(GROUP_NAME).memberItems().stream()
                 .map(JRuleDimmerItem::getStateAsPercent).toList();
         Assertions.assertEquals(3, set.size());
+    }
+
+    @Test
+    public void testSendCommandOverloadsOnlyToGroup() {
+        JRuleDimmerGroupItem item = (JRuleDimmerGroupItem) getJRuleItem();
+        item.sendCommand(new JRulePercentValue(10));
+        item.sendCommand(20);
+        item.sendCommand(JRuleIncreaseDecreaseValue.INCREASE);
+        item.sendCommand(true);
+        item.sendCommand(JRuleOnOffValue.OFF);
+        verifyCommandsSentOnlyToGroup(5);
     }
 }
