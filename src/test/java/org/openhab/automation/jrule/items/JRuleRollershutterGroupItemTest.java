@@ -18,6 +18,8 @@ import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.openhab.automation.jrule.internal.items.JRuleInternalRollershutterGroupItem;
 import org.openhab.automation.jrule.rules.value.JRulePercentValue;
+import org.openhab.automation.jrule.rules.value.JRuleStopMoveValue;
+import org.openhab.automation.jrule.rules.value.JRuleUpDownValue;
 
 /**
  * The {@link JRuleRollershutterGroupItemTest}
@@ -36,5 +38,15 @@ class JRuleRollershutterGroupItemTest extends JRuleRollershutterItemTest {
         List<JRulePercentValue> set = JRuleRollershutterGroupItem.forName(GROUP_NAME).memberItems().stream()
                 .map(JRuleRollershutterItem::getStateAsPercent).toList();
         Assertions.assertEquals(3, set.size());
+    }
+
+    @Test
+    public void testSendCommandOverloadsOnlyToGroup() {
+        JRuleRollershutterGroupItem item = (JRuleRollershutterGroupItem) getJRuleItem();
+        item.sendCommand(new JRulePercentValue(10));
+        item.sendCommand(20);
+        item.sendCommand(JRuleUpDownValue.UP);
+        item.sendCommand(JRuleStopMoveValue.STOP);
+        verifyCommandsSentOnlyToGroup(4);
     }
 }

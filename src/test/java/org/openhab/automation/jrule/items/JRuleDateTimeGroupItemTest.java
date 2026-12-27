@@ -12,6 +12,8 @@
  */
 package org.openhab.automation.jrule.items;
 
+import java.time.ZonedDateTime;
+import java.util.Date;
 import java.util.List;
 
 import org.junit.jupiter.api.Assertions;
@@ -36,5 +38,14 @@ class JRuleDateTimeGroupItemTest extends JRuleDateTimeItemTest {
         List<JRuleDateTimeValue> set = JRuleDateTimeGroupItem.forName(GROUP_NAME).memberItems().stream()
                 .map(JRuleDateTimeItem::getStateAsDateTime).toList();
         Assertions.assertEquals(3, set.size());
+    }
+
+    @Test
+    public void testSendCommandOverloadsOnlyToGroup() {
+        JRuleDateTimeGroupItem item = (JRuleDateTimeGroupItem) getJRuleItem();
+        item.sendCommand(new JRuleDateTimeValue(ZonedDateTime.now()));
+        item.sendCommand(new Date());
+        item.sendCommand(ZonedDateTime.now());
+        verifyCommandsSentOnlyToGroup(3);
     }
 }

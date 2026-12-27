@@ -17,6 +17,7 @@ import java.util.List;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.openhab.automation.jrule.internal.items.JRuleInternalStringGroupItem;
+import org.openhab.automation.jrule.rules.value.JRuleStringValue;
 
 /**
  * The {@link JRuleStringGroupItemTest}
@@ -34,5 +35,13 @@ class JRuleStringGroupItemTest extends JRuleStringItemTest {
         List<String> set = JRuleStringGroupItem.forName(GROUP_NAME).memberItems().stream()
                 .map(JRuleStringItem::getStateAsString).toList();
         Assertions.assertEquals(3, set.size());
+    }
+
+    @Test
+    public void testSendCommandOverloadsOnlyToGroup() {
+        JRuleStringGroupItem item = (JRuleStringGroupItem) getJRuleItem();
+        item.sendCommand(new JRuleStringValue("a"));
+        item.sendCommand("b");
+        verifyCommandsSentOnlyToGroup(2);
     }
 }

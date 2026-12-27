@@ -37,4 +37,11 @@ class JRuleLocationGroupItemTest extends JRuleLocationItemTest {
                 .map(JRuleLocationItem::getStateAsPoint).toList();
         Assertions.assertEquals(3, set.size());
     }
+
+    @Test
+    public void testSendCommandOverloadsOnlyToGroup() {
+        JRuleLocationGroupItem item = (JRuleLocationGroupItem) getJRuleItem();
+        item.sendCommand(new JRulePointValue(59.9, 10.7));
+        verifyCommandsSentOnlyToGroup(1);
+    }
 }

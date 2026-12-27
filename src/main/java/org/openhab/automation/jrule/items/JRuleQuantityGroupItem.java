@@ -47,19 +47,14 @@ public interface JRuleQuantityGroupItem extends JRuleQuantityItem, JRuleGroupIte
 
     default void sendCommand(JRuleQuantityValue command) {
         JRuleEventHandler.get().sendCommand(getName(), command);
-        JRuleEventHandler.get().getGroupMemberItems(getName(), false).forEach(i -> i.sendUncheckedCommand(command));
     }
 
     default void sendCommand(double command, String unit) {
         JRuleEventHandler.get().sendCommand(getName(), new JRuleQuantityValue(command, unit));
-        JRuleEventHandler.get().getGroupMemberItems(getName(), false)
-                .forEach(i -> i.sendUncheckedCommand(new JRuleQuantityValue(command, unit)));
     }
 
     default void sendCommand(int command, String unit) {
         JRuleEventHandler.get().sendCommand(getName(), new JRuleQuantityValue(command, unit));
-        JRuleEventHandler.get().getGroupMemberItems(getName(), false)
-                .forEach(i -> i.sendUncheckedCommand(new JRuleQuantityValue(command, unit)));
     }
 
     default void postUpdate(JRuleQuantityValue state) {

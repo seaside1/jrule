@@ -7,6 +7,13 @@ Group           Switch_Group
 Switch          Switch_Group_Member1        (Switch_Group, SwitchGroupOr)
 Switch          Switch_Group_Member2        (Switch_Group, SwitchGroupOr)
 
+Switch          Group_Command_Trigger
+Switch          Group_Update_Trigger
+Group:Switch    Group_Command_Target
+Group:Switch    Group_Command_SubGroup      (Group_Command_Target)
+Switch          Group_Command_Member1       (Group_Command_Target)
+Switch          Group_Command_Member2       (Group_Command_SubGroup)
+
 Number          Number_Condition
 String          Precondition_String
 Switch          Preconditioned_Switch

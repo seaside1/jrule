@@ -36,4 +36,13 @@ class JRuleNumberGroupItemTest extends JRuleNumberItemTest {
                 .map(JRuleNumberItem::getStateAsDecimal).toList();
         Assertions.assertEquals(3, set.size());
     }
+
+    @Test
+    public void testSendCommandOverloadsOnlyToGroup() {
+        JRuleNumberGroupItem item = (JRuleNumberGroupItem) getJRuleItem();
+        item.sendCommand(new JRuleDecimalValue(1));
+        item.sendCommand(2.5);
+        item.sendCommand(3);
+        verifyCommandsSentOnlyToGroup(3);
+    }
 }

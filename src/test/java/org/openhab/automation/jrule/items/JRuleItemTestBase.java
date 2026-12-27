@@ -13,6 +13,7 @@
 package org.openhab.automation.jrule.items;
 
 import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
@@ -21,6 +22,7 @@ import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestInfo;
+import org.mockito.ArgumentCaptor;
 import org.mockito.Mockito;
 import org.openhab.automation.jrule.exception.JRuleItemNotFoundException;
 import org.openhab.automation.jrule.internal.handler.JRuleEventHandler;
@@ -172,11 +174,28 @@ public abstract class JRuleItemTestBase {
 
     protected abstract GenericItem getOhItem(String name);
 
+    /**
+     * Verifies that all commands were posted to the group only. openHAB forwards a group command to the members
+     * itself, so JRule must not send it to them as well.
+     *
+     * @param expectedCommands number of commands expected on the group
+     */
+    protected void verifyCommandsSentOnlyToGroup(int expectedCommands) {
+        ArgumentCaptor<Event> captor = ArgumentCaptor.forClass(Event.class);
+        Mockito.verify(eventPublisher, Mockito.atLeast(0)).post(captor.capture());
+        List<ItemCommandEvent> commands = captor.getAllValues().stream().filter(ItemCommandEvent.class::isInstance)
+                .map(ItemCommandEvent.class::cast).toList();
+        Assertions.assertEquals(expectedCommands, commands.size(), "commands: " + commands);
+        Assertions.assertTrue(commands.stream().allMatch(e -> GROUP_NAME.equals(e.getItemName())),
+                "commands sent to other items than the group: " + commands);
+    }
+
     protected void verifyEventTypes(TestInfo testInfo, int wantedStateCalls, int wantedCommandCalls) {
         if (testInfo.getTestClass().orElseThrow().getSimpleName().contains("GroupItem")) {
+            // State updates go to the group and to every (sub)group and member: group, 2 items, subgroup, sub item.
+            // Commands only go to the group, openHAB forwards them to the members.
             Mockito.verify(eventPublisher, Mockito.times(wantedStateCalls * 5)).post(Mockito.any(ItemStateEvent.class));
-            Mockito.verify(eventPublisher, Mockito.times(wantedCommandCalls * 5))
-                    .post(Mockito.any(ItemCommandEvent.class));
+            Mockito.verify(eventPublisher, Mockito.times(wantedCommandCalls)).post(Mockito.any(ItemCommandEvent.class));
         } else {
             Mockito.verify(eventPublisher, Mockito.times(wantedStateCalls)).post(Mockito.any(ItemStateEvent.class));
             Mockito.verify(eventPublisher, Mockito.times(wantedCommandCalls)).post(Mockito.any(ItemCommandEvent.class));

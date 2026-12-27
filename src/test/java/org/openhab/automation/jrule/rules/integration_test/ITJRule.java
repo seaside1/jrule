@@ -126,6 +126,35 @@ public class ITJRule extends JRuleITBase {
     }
 
     @Test
+    public void sendCommandToGroupReachesMembersOnce() throws IOException {
+        sendCommand(TestRules.ITEM_GROUP_COMMAND_TRIGGER, JRuleSwitchItem.ON);
+        verifyRuleWasExecuted(TestRules.NAME_SEND_COMMAND_TO_GROUP);
+        verifyLogEntryCount("Item 'Group_Command_Target' received command ON", 1);
+        verifyLogEntryCount("Item 'Group_Command_SubGroup' received command ON", 1);
+        verifyLogEntryCount("Item 'Group_Command_Member1' received command ON", 1);
+        verifyLogEntryCount("Item 'Group_Command_Member2' received command ON", 1);
+        verifyNoError();
+    }
+
+    @Test
+    public void postUpdateToGroupReachesMembers() throws IOException {
+        postUpdate(TestRules.ITEM_GROUP_COMMAND_MEMBER1, JRuleSwitchItem.OFF);
+        postUpdate(TestRules.ITEM_GROUP_COMMAND_MEMBER2, JRuleSwitchItem.OFF);
+        Awaitility.await("members OFF").atMost(10, TimeUnit.SECONDS).pollInterval(200, TimeUnit.MILLISECONDS)
+                .until(() -> JRuleSwitchItem.OFF.equals(getState(TestRules.ITEM_GROUP_COMMAND_MEMBER1))
+                        && JRuleSwitchItem.OFF.equals(getState(TestRules.ITEM_GROUP_COMMAND_MEMBER2)));
+
+        // openHAB does not forward state updates to the members, JRule does
+        sendCommand(TestRules.ITEM_GROUP_UPDATE_TRIGGER, JRuleSwitchItem.ON);
+        verifyRuleWasExecuted(TestRules.NAME_POST_UPDATE_TO_GROUP);
+        Awaitility.await("members ON").atMost(10, TimeUnit.SECONDS).pollInterval(200, TimeUnit.MILLISECONDS)
+                .until(() -> JRuleSwitchItem.ON.equals(getState(TestRules.ITEM_GROUP_COMMAND_MEMBER1))
+                        && JRuleSwitchItem.ON.equals(getState(TestRules.ITEM_GROUP_COMMAND_MEMBER2)));
+        verifyNoLogEntry("Item 'Group_Command_Member1' received command");
+        verifyNoError();
+    }
+
+    @Test
     public void triggerJustItems() throws IOException {
         sendCommand(TestRules.ITEM_STRING_GROUP_MEMBER_1, "123");
         verifyRuleWasExecuted(TestRules.NAME_TRIGGER_JUST_ITEMS);

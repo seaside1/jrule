@@ -49,7 +49,6 @@ public interface JRuleDateTimeGroupItem extends JRuleDateTimeItem, JRuleGroupIte
 
     default void sendCommand(JRuleDateTimeValue command) {
         JRuleEventHandler.get().sendCommand(getName(), command);
-        JRuleEventHandler.get().getGroupMemberItems(getName(), false).forEach(i -> i.sendUncheckedCommand(command));
     }
 
     default void postUpdate(JRuleDateTimeValue state) {
@@ -59,14 +58,10 @@ public interface JRuleDateTimeGroupItem extends JRuleDateTimeItem, JRuleGroupIte
 
     default void sendCommand(Date command) {
         JRuleEventHandler.get().sendCommand(getName(), new JRuleDateTimeValue(command));
-        JRuleEventHandler.get().getGroupMemberItems(getName(), false)
-                .forEach(i -> i.sendUncheckedCommand(new JRuleDateTimeValue(command)));
     }
 
     default void sendCommand(ZonedDateTime command) {
         JRuleEventHandler.get().sendCommand(getName(), new JRuleDateTimeValue(command));
-        JRuleEventHandler.get().getGroupMemberItems(getName(), false)
-                .forEach(i -> i.sendUncheckedCommand(new JRuleDateTimeValue(command)));
     }
 
     default void postUpdate(Date state) {
