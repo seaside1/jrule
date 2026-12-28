@@ -18,6 +18,8 @@ import java.util.Optional;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestInfo;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.openhab.automation.jrule.exception.JRuleItemNotFoundException;
 import org.openhab.automation.jrule.exception.JRuleRuntimeException;
 import org.openhab.automation.jrule.internal.items.JRuleInternalRollershutterItem;
@@ -80,6 +82,35 @@ class JRuleRollershutterItemTest extends JRuleItemTestBase {
 
         // verify event calls
         verifyEventTypes(testInfo, 3, 0);
+    }
+
+    @ParameterizedTest
+    @EnumSource(IfDifferentMode.class)
+    public void testIfDifferent(IfDifferentMode mode, TestInfo testInfo) {
+        JRuleRollershutterItem item = (JRuleRollershutterItem) getJRuleItem();
+        verifyIfDifferent(testInfo, mode, List.of( //
+                sent(40, "state is NULL"), //
+                skipped(40, "already at 40%"), //
+                skipped(new JRulePercentValue(40), "already at 40%"), //
+                sent(JRuleUpDownValue.UP, "40% is neither up nor down"), //
+                skipped(JRuleUpDownValue.UP, "already up"), //
+                skipped(0, "up is 0%"), //
+                sent(100, "differs"), //
+                skipped(JRuleUpDownValue.DOWN, "100% is down")), (value, m) -> callIfDifferent(item, value, m));
+        Assertions.assertEquals(100, item.getStateAsPercent().intValue());
+    }
+
+    private static void callIfDifferent(JRuleRollershutterItem item, Object value, IfDifferentMode mode) {
+        boolean command = mode == IfDifferentMode.COMMAND;
+        switch (value) {
+            case Integer i when command -> item.sendCommandIfDifferent(i);
+            case Integer i -> item.postUpdateIfDifferent(i);
+            case JRulePercentValue v when command -> item.sendCommandIfDifferent(v);
+            case JRulePercentValue v -> item.postUpdateIfDifferent(v);
+            case JRuleUpDownValue v when command -> item.sendCommandIfDifferent(v);
+            case JRuleUpDownValue v -> item.postUpdateIfDifferent(v);
+            default -> throw new IllegalArgumentException("No IfDifferent method for " + value);
+        }
     }
 
     @Override

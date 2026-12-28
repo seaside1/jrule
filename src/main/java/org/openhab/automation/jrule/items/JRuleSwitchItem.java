@@ -14,6 +14,7 @@ package org.openhab.automation.jrule.items;
 
 import java.util.Optional;
 
+import org.eclipse.jdt.annotation.NonNull;
 import org.openhab.automation.jrule.exception.JRuleItemNotFoundException;
 import org.openhab.automation.jrule.internal.JRuleUtil;
 import org.openhab.automation.jrule.internal.handler.JRuleEventHandler;
@@ -38,25 +39,47 @@ public interface JRuleSwitchItem extends JRuleItem {
     }
 
     /**
-     * Sends a on/off command
+     * Sends an on/off command
      * 
      * @param command command to send.
      */
-    default void sendCommand(JRuleOnOffValue command) {
+    default void sendCommand(@NonNull JRuleOnOffValue command) {
         sendUncheckedCommand(command);
     }
 
     /**
-     * Sends a on/off update
+     * Sends an on/off command only if current state is different
+     *
+     * @param command command to send.
+     */
+    default void sendCommandIfDifferent(@NonNull JRuleOnOffValue command) {
+        if (isStateDifferentFrom(command)) {
+            sendUncheckedCommand(command);
+        }
+    }
+
+    /**
+     * Sends an on/off update
      * 
      * @param state update to send
      */
-    default void postUpdate(JRuleOnOffValue state) {
+    default void postUpdate(@NonNull JRuleOnOffValue state) {
         postUncheckedUpdate(state);
     }
 
     /**
-     * Sends a on/off command
+     * Sends an on/off update only if current state is different
+     *
+     * @param state update to send
+     */
+    default void postUpdateIfDifferent(@NonNull JRuleOnOffValue state) {
+        if (isStateDifferentFrom(state)) {
+            postUncheckedUpdate(state);
+        }
+    }
+
+    /**
+     * Sends an on/off command
      * 
      * @param command command to send.
      */
@@ -65,12 +88,30 @@ public interface JRuleSwitchItem extends JRuleItem {
     }
 
     /**
-     * Sends a on/off update
+     * Sends an on/off command only if current state is different
+     *
+     * @param command command to send.
+     */
+    default void sendCommandIfDifferent(boolean command) {
+        sendCommandIfDifferent((JRuleOnOffValue) JRuleOnOffValue.valueOf(command));
+    }
+
+    /**
+     * Sends an on/off update
      * 
      * @param state update to send
      */
     default void postUpdate(boolean state) {
         postUncheckedUpdate(JRuleOnOffValue.valueOf(state));
+    }
+
+    /**
+     * Sends an on/off update only if current state is different
+     *
+     * @param state update to send
+     */
+    default void postUpdateIfDifferent(boolean state) {
+        postUpdateIfDifferent((JRuleOnOffValue) JRuleOnOffValue.valueOf(state));
     }
 
     default JRuleOnOffValue getStateAsOnOff() {

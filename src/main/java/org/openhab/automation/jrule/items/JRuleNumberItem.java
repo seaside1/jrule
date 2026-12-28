@@ -44,6 +44,17 @@ public interface JRuleNumberItem extends JRuleItem {
     }
 
     /**
+     * Sends a decimal command only if current state is different
+     *
+     * @param command command to send.
+     */
+    default void sendCommandIfDifferent(JRuleDecimalValue command) {
+        if (isStateDifferentFrom(command)) {
+            sendUncheckedCommand(command);
+        }
+    }
+
+    /**
      * Sends a decimal update
      * 
      * @param state update to send
@@ -53,39 +64,86 @@ public interface JRuleNumberItem extends JRuleItem {
     }
 
     /**
+     * Sends a decimal update only if current state is different
+     *
+     * @param state update to send
+     */
+    default void postUpdateIfDifferent(JRuleDecimalValue state) {
+        if (isStateDifferentFrom(state)) {
+            postUncheckedUpdate(state);
+        }
+    }
+
+    /**
      * Sends a number command.
      *
-     * @param command as number via JRuleDecimalValue will be send.
+     * @param command as number via JRuleDecimalValue will be sent.
      */
     default void sendCommand(double command) {
         sendUncheckedCommand(new JRuleDecimalValue(command));
     }
 
     /**
+     * Sends a number command only if current state is different
+     *
+     * @param command as number via JRuleDecimalValue will be sent.
+     */
+    default void sendCommandIfDifferent(double command) {
+        sendCommandIfDifferent(new JRuleDecimalValue(command));
+    }
+
+    /**
      * Sends a number command.
      *
-     * @param command as number via JRuleDecimalValue will be send.
+     * @param command as number via JRuleDecimalValue will be sent.
      */
     default void sendCommand(int command) {
         sendUncheckedCommand(new JRuleDecimalValue(command));
     }
 
     /**
+     * Sends a number command only if current state is different
+     *
+     * @param command as number via JRuleDecimalValue will be sent.
+     */
+    default void sendCommandIfDifferent(int command) {
+        sendCommandIfDifferent(new JRuleDecimalValue(command));
+    }
+
+    /**
      * Sends a number update.
      *
-     * @param value as number via JRuleDecimalValue will be send.
+     * @param value as number via JRuleDecimalValue will be sent.
      */
     default void postUpdate(double value) {
         postUncheckedUpdate(new JRuleDecimalValue(value));
     }
 
     /**
+     * Sends a number update only if current state is different
+     *
+     * @param value as number via JRuleDecimalValue will be sent.
+     */
+    default void postUpdateIfDifferent(double value) {
+        postUpdateIfDifferent(new JRuleDecimalValue(value));
+    }
+
+    /**
      * Sends a number update.
      *
-     * @param state as number via JRuleDecimalValue will be send.
+     * @param state as number via JRuleDecimalValue will be sent.
      */
     default void postUpdate(int state) {
         postUncheckedUpdate(new JRuleDecimalValue(state));
+    }
+
+    /**
+     * Sends a number update only if current state is different
+     *
+     * @param value as number via JRuleDecimalValue will be sent.
+     */
+    default void postUpdateIfDifferent(int value) {
+        postUpdateIfDifferent(new JRuleDecimalValue(value));
     }
 
     default JRuleDecimalValue getStateAsDecimal() {

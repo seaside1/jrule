@@ -39,6 +39,31 @@ public interface JRuleGroupItem<I extends JRuleItem> extends JRuleItem {
     }
 
     /**
+     * A group is considered different if any of its (recursive, non-group) members differs from the value. The
+     * state of the group itself is not used, since it is either an aggregation that can hide differing members, or
+     * not set at all for groups without an aggregation function. A group without members falls back to its own
+     * state.
+     *
+     * @param value value to compare the member states with
+     * @return true if the state of any member differs from the value
+     */
+    @Override
+    default boolean isStateDifferentFrom(JRuleValue value) {
+        // Not memberItems(true): typed groups cast every member to their own item type, which fails for members of
+        // other types and for untyped subgroups
+        // Members whose type cannot take the value (e.g. a String item in a Switch group) are ignored: their state can
+        // never match, so they would make every call send
+        Set<JRuleItem> members = JRuleEventHandler.get().getGroupMemberItems(getName(), true).stream()
+                .filter(item -> !item.isGroup())
+                .filter(item -> JRuleEventHandler.get().acceptsValue(item.getName(), value))
+                .collect(Collectors.toSet());
+        if (members.isEmpty()) {
+            return JRuleItem.super.isStateDifferentFrom(value);
+        }
+        return members.stream().anyMatch(item -> item.isStateDifferentFrom(value));
+    }
+
+    /**
      * Sends the command to the group only. openHAB forwards a group command to every member itself (recursively
      * through subgroups), so sending it to the members here as well would deliver it more than once. State updates
      * are different: openHAB does not forward them, which is why the postUpdate methods update the members too.

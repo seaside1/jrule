@@ -46,6 +46,17 @@ public interface JRuleContactItem extends JRuleItem {
         postUncheckedUpdate(state);
     }
 
+    /**
+     * Sends an open/closed update only if current state is different
+     *
+     * @param state update to send
+     */
+    default void postUpdateIfDifferent(JRuleOpenClosedValue state) {
+        if (isStateDifferentFrom(state)) {
+            postUncheckedUpdate(state);
+        }
+    }
+
     default JRuleOpenClosedValue getStateAsOpenClose() {
         return JRuleEventHandler.get().getValue(getName(), JRuleOpenClosedValue.class);
     }

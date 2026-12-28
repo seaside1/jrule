@@ -47,6 +47,16 @@ class JRuleContactItemTest extends JRuleItemTestBase {
         verifyEventTypes(testInfo, 2, 0);
     }
 
+    @Test
+    public void testPostUpdateIfDifferent(TestInfo testInfo) {
+        JRuleContactItem item = (JRuleContactItem) getJRuleItem();
+        item.postUpdateIfDifferent(JRuleOpenClosedValue.OPEN); // state is NULL: sent
+        item.postUpdateIfDifferent(JRuleOpenClosedValue.OPEN); // already open: skipped
+        item.postUpdateIfDifferent(JRuleOpenClosedValue.CLOSED); // sent
+        Assertions.assertEquals(JRuleOpenClosedValue.CLOSED, item.getStateAsOpenClose());
+        verifyEventTypes(testInfo, 2, 0);
+    }
+
     @Override
     protected JRuleItem getJRuleItem() {
         return new JRuleInternalContactItem(ITEM_NAME, "Label", "Type", "Id", mock, List.of("Lighting", "Inside"));

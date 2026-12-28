@@ -48,6 +48,17 @@ public interface JRuleDimmerItem extends JRuleSwitchItem {
     }
 
     /**
+     * Sends a percent command only if current state is different
+     *
+     * @param command command to send.
+     */
+    default void sendCommandIfDifferent(JRulePercentValue command) {
+        if (isStateDifferentFrom(command)) {
+            sendUncheckedCommand(command);
+        }
+    }
+
+    /**
      * Sends a percent update
      * 
      * @param state update to send
@@ -57,12 +68,32 @@ public interface JRuleDimmerItem extends JRuleSwitchItem {
     }
 
     /**
+     * Sends a percent update only if current state is different
+     * 
+     * @param state update to send
+     */
+    default void postUpdateIfDifferent(JRulePercentValue state) {
+        if (isStateDifferentFrom(state)) {
+            postUncheckedUpdate(state);
+        }
+    }
+
+    /**
      * Sends a command in percent.
      * 
-     * @param command in percent via JRulePercentValue will be send.
+     * @param command in percent via JRulePercentValue will be sent.
      */
     default void sendCommand(int command) {
         sendUncheckedCommand(new JRulePercentValue(command));
+    }
+
+    /**
+     * Sends a command in percent only if current state is different
+     *
+     * @param command command in percent
+     */
+    default void sendCommandIfDifferent(int command) {
+        sendCommandIfDifferent(new JRulePercentValue(command));
     }
 
     /**
@@ -86,10 +117,19 @@ public interface JRuleDimmerItem extends JRuleSwitchItem {
     /**
      * Sends an update in percent.
      * 
-     * @param state update in percent via JRulePercentValue will be send.
+     * @param state update in percent via JRulePercentValue will be sent.
      */
     default void postUpdate(int state) {
         postUncheckedUpdate(new JRulePercentValue(state));
+    }
+
+    /**
+     * Sends an update in percent only if current state is different
+     *
+     * @param state update in percent
+     */
+    default void postUpdateIfDifferent(int state) {
+        postUpdateIfDifferent(new JRulePercentValue(state));
     }
 
     default JRulePercentValue getStateAsPercent() {

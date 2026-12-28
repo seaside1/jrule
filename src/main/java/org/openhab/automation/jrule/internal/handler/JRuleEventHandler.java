@@ -17,6 +17,7 @@ import java.util.*;
 import java.util.stream.Collectors;
 
 import org.eclipse.jdt.annotation.NonNull;
+import org.eclipse.jdt.annotation.Nullable;
 import org.openhab.automation.jrule.exception.JRuleItemNotFoundException;
 import org.openhab.automation.jrule.exception.JRuleRuntimeException;
 import org.openhab.automation.jrule.internal.JRuleLog;
@@ -245,19 +246,22 @@ public class JRuleEventHandler {
     }
 
     public Set<JRuleItem> getGroupMemberItems(String groupName, boolean recursive) {
+        Set<String> visitedGroups = new HashSet<>();
+        visitedGroups.add(groupName);
+        return getGroupMemberItems(groupName, recursive, visitedGroups);
+    }
+
+    private Set<JRuleItem> getGroupMemberItems(String groupName, boolean recursive, Set<String> visitedGroups) {
         try {
             Item item = itemRegistry.getItem(groupName);
             if (item instanceof GroupItem) {
                 Set<JRuleItem> out = new HashSet<>();
                 GroupItem g = (GroupItem) item;
                 g.getMembers().stream().map(item1 -> JRuleItemRegistry.get(item1.getName())).forEach(jRuleItem -> {
-                    if (recursive) {
-                        out.add(jRuleItem);
-                        if (jRuleItem.isGroup()) {
-                            out.addAll(getGroupMemberItems(jRuleItem.getName(), recursive));
-                        }
-                    } else {
-                        out.add(jRuleItem);
+                    out.add(jRuleItem);
+                    // visitedGroups stops the recursion for groups that (indirectly) contain themselves
+                    if (recursive && jRuleItem.isGroup() && visitedGroups.add(jRuleItem.getName())) {
+                        out.addAll(getGroupMemberItems(jRuleItem.getName(), true, visitedGroups));
                     }
                 });
                 return out;
@@ -268,6 +272,32 @@ public class JRuleEventHandler {
             throw new JRuleItemNotFoundException(
                     String.format("Item not found in registry for groupname '%s'", groupName));
         }
+    }
+
+    /**
+     * @return true if the item accepts the value as a state or as a command, i.e. the value fits the item's type
+     */
+    public boolean acceptsValue(String itemName, JRuleValue value) {
+        try {
+            Item item = itemRegistry.getItem(itemName);
+            return isAcceptedType(item.getAcceptedCommandTypes(), value.toOhCommand())
+                    || isAcceptedType(item.getAcceptedDataTypes(), toOhStateOrNull(value));
+        } catch (ItemNotFoundException e) {
+            throw new JRuleItemNotFoundException(String.format("Item not found in registry for name '%s'", itemName));
+        }
+    }
+
+    private static @Nullable State toOhStateOrNull(JRuleValue value) {
+        try {
+            return value.toOhState();
+        } catch (IllegalStateException e) {
+            // Command-only values such as STOP or REFRESH have no state
+            return null;
+        }
+    }
+
+    private static boolean isAcceptedType(List<? extends Class<?>> acceptedTypes, Object type) {
+        return type != null && acceptedTypes.stream().anyMatch(accepted -> accepted.isInstance(type));
     }
 
     public List<JRuleGroupItem<? extends JRuleItem>> getGroupItems(String itemName, boolean recursive) {

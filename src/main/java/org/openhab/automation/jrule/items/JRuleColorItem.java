@@ -14,11 +14,12 @@ package org.openhab.automation.jrule.items;
 
 import java.util.Optional;
 
+import org.eclipse.jdt.annotation.NonNull;
 import org.openhab.automation.jrule.exception.JRuleItemNotFoundException;
 import org.openhab.automation.jrule.internal.JRuleUtil;
 import org.openhab.automation.jrule.internal.handler.JRuleEventHandler;
 import org.openhab.automation.jrule.internal.items.JRuleInternalColorItem;
-import org.openhab.automation.jrule.rules.value.*;
+import org.openhab.automation.jrule.rules.value.JRuleHsbValue;
 
 /**
  * The {@link JRuleColorItem} JRule Item
@@ -44,12 +45,34 @@ public interface JRuleColorItem extends JRuleDimmerItem {
     }
 
     /**
+     * Sends a hsb command only if current state is different
+     *
+     * @param command command to send.
+     */
+    default void sendCommandIfDifferent(@NonNull JRuleHsbValue command) {
+        if (isStateDifferentFrom(command)) {
+            sendUncheckedCommand(command);
+        }
+    }
+
+    /**
      * Sends a hsb update
      * 
      * @param state update to send
      */
     default void postUpdate(JRuleHsbValue state) {
         postUncheckedUpdate(state);
+    }
+
+    /**
+     * Sends a hsb update only if current state is different
+     *
+     * @param state update to send
+     */
+    default void postUpdateIfDifferent(@NonNull JRuleHsbValue state) {
+        if (isStateDifferentFrom(state)) {
+            postUncheckedUpdate(state);
+        }
     }
 
     default JRuleHsbValue getStateAsHsb() {
