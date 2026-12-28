@@ -36,8 +36,10 @@ import java.security.GeneralSecurityException;
 import java.time.Duration;
 import java.util.Base64;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.TreeMap;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionStage;
@@ -72,12 +74,22 @@ class JRuleHttpClient {
 
     private static final Duration CONNECT_TIMEOUT = Duration.ofSeconds(15);
     private static final int MAX_REDIRECTS = 8;
+
+    /**
+     * The default limit of the Jetty client, which sent the requests before. It protects openHAB from running out of
+     * memory if a response is very large or never ends.
+     */
     private static final int MAX_BODY_SIZE = 2 * 1024 * 1024;
 
     /**
      * Many embedded devices only handle a few connections at the same time, further requests wait for their turn
      */
     private static final int MAX_REQUESTS_PER_SERVER = 2;
+
+    /**
+     * Headers that the client only accepts if the Java option jdk.httpclient.allowRestrictedHeaders contains them
+     */
+    private static final Set<String> RESTRICTED_HEADERS = Set.of("connection", "expect", "host", "upgrade");
 
     private static final String DEFAULT_CONTENT_TYPE = "application/octet-stream";
 
@@ -253,17 +265,34 @@ class JRuleHttpClient {
             JRuleLog.warn(logger, LOG_NAME_HTTP,
                     "Header {} contains characters that are not ASCII, they are sent as '?'", name);
         }
+        if (isRestricted(name)) {
+            final String option = "-Djdk.httpclient.allowRestrictedHeaders=" + name.toLowerCase(Locale.ROOT);
+            if ("Connection".equalsIgnoreCase(name)) {
+                JRuleLog.warn(logger, LOG_NAME_HTTP, "Ignoring header Connection, it needs the Java option {}", option);
+                return;
+            }
+            throw new IllegalArgumentException("Header " + name + " needs the Java option " + option);
+        }
         try {
             builder.setHeader(name, asciiValue);
         } catch (IllegalArgumentException e) {
-            if ("Connection".equalsIgnoreCase(name)) {
-                JRuleLog.warn(logger, LOG_NAME_HTTP,
-                        "Ignoring header Connection, it needs the Java option -Djdk.httpclient.allowRestrictedHeaders=connection");
-                return;
-            }
-            throw new IllegalArgumentException("Header " + name
-                    + " is not allowed. The headers Host, Expect and Upgrade need the Java option -Djdk.httpclient.allowRestrictedHeaders="
-                    + name.toLowerCase(), e);
+            // The message of the original exception contains the value, which can be a password or token
+            throw new IllegalArgumentException("Header '" + name + "' has an invalid name or value");
+        }
+    }
+
+    /**
+     * @return true if the client doesn't accept the header, whatever the value is
+     */
+    private static boolean isRestricted(String name) {
+        if (!RESTRICTED_HEADERS.contains(name.toLowerCase(Locale.ROOT))) {
+            return false;
+        }
+        try {
+            HttpRequest.newBuilder().setHeader(name, "x");
+            return false;
+        } catch (IllegalArgumentException e) {
+            return true;
         }
     }
 
