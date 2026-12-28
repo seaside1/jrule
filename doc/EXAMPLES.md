@@ -1031,6 +1031,15 @@ public class DemoRule extends JRule {
 }
 ```
 
+Notes:
+
+- The response body is returned whatever the status code is. A request that fails or times out throws a `JRuleRuntimeException`.
+- A response can be at most 2 MiB, and at most two requests run against the same server at the same time.
+- The headers `Host`, `Expect`, `Upgrade` and `Connection` are restricted by the Java HTTP client. To set them, start openHAB with for example `-Djdk.httpclient.allowRestrictedHeaders=host,connection` in `EXTRA_JAVA_OPTS`.
+- Header values can only contain ASCII characters, others are sent as `?`.
+- Proxies are configured with the Java options `http.proxyHost`, `http.proxyPort`, `http.nonProxyHosts`, `http.proxyUser` and `http.proxyPassword`. Java doesn't send the user and password for https by default, that also needs `-Djdk.http.auth.tunneling.disabledSchemes=`.
+- If a host name has several addresses, only the first one is tried.
+
 ### Example 40 - Delay rule execution
 
 Use case: Execute a rule delayed without manually creating a timer

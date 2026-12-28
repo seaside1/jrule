@@ -24,6 +24,8 @@ import java.util.*;
 import java.util.concurrent.TimeUnit;
 import java.util.stream.Collectors;
 
+import javax.net.ssl.TrustManager;
+
 import org.eclipse.jdt.annotation.NonNullByDefault;
 import org.eclipse.jdt.annotation.Nullable;
 import org.openhab.automation.jrule.actions.JRuleModuleActionClassGenerator;
@@ -121,7 +123,7 @@ public class JRuleHandler implements PropertyChangeListener {
             JRuleEventSubscriber eventSubscriber, VoiceManager voiceManager, AudioHTTPServer audioHTTPServer,
             NetworkAddressService networkAddressService, CronScheduler cronScheduler, BundleContext bundleContext,
             MetadataRegistry metadataRegistry, ModuleTypeRegistry moduleTypeRegistry,
-            Set<ModuleHandlerFactory> moduleHandlerFactories) {
+            Set<ModuleHandlerFactory> moduleHandlerFactories, TrustManager trustManager) {
         this.itemRegistry = itemRegistry;
         this.itemChannelLinkRegistry = itemChannelLinkRegistry;
         this.thingRegistry = thingRegistry;
@@ -147,6 +149,7 @@ public class JRuleHandler implements PropertyChangeListener {
         jRuleEventHandler.setEventPublisher(eventPublisher);
         jRuleEventHandler.setItemRegistry(itemRegistry);
         eventSubscriber.addPropertyChangeListener(this);
+        JRuleActionHandler.get().setTrustManager(trustManager);
         final JRuleVoiceHandler jRuleVoiceHandler = JRuleVoiceHandler.get();
         jRuleVoiceHandler.setVoiceManager(voiceManager);
         jRuleVoiceHandler.setAudioHTTPServer(audioHTTPServer);
@@ -232,6 +235,7 @@ public class JRuleHandler implements PropertyChangeListener {
         delayedItemsCompiler.shutdown();
         JRuleEngine.get().reset();
         JRuleEngine.get().dispose();
+        JRuleActionHandler.get().dispose();
         if (directoryWatcher != null) {
             directoryWatcher.removePropertyChangeListener(this);
         }
