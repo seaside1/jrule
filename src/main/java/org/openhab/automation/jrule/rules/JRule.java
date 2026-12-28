@@ -12,7 +12,6 @@
  */
 package org.openhab.automation.jrule.rules;
 
-import java.io.ByteArrayInputStream;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.time.Instant;
@@ -139,8 +138,7 @@ public class JRule {
     protected String sendHttpPutRequest(String url, String contentType, String content, Map<String, String> headers,
             @Nullable Duration timeout) {
         return JRuleActionHandler.get().sendHttpPutRequest(url, contentType,
-                content != null ? new ByteArrayInputStream(content.getBytes(StandardCharsets.UTF_8)) : null, headers,
-                timeout);
+                content != null ? content.getBytes(StandardCharsets.UTF_8) : null, headers, timeout);
     }
 
     /**
@@ -156,8 +154,7 @@ public class JRule {
      */
     protected String sendHttpPutRequest(String url, String contentType, byte[] content, Map<String, String> headers,
             @Nullable Duration timeout) {
-        return JRuleActionHandler.get().sendHttpPutRequest(url, contentType,
-                content != null ? new ByteArrayInputStream(content) : null, headers, timeout);
+        return JRuleActionHandler.get().sendHttpPutRequest(url, contentType, content, headers, timeout);
     }
 
     /**
@@ -186,8 +183,7 @@ public class JRule {
     protected String sendHttpPostRequest(String url, String contentType, String content, Map<String, String> headers,
             @Nullable Duration timeout) {
         return JRuleActionHandler.get().sendHttpPostRequest(url, contentType,
-                content != null ? new ByteArrayInputStream(content.getBytes(StandardCharsets.UTF_8)) : null, headers,
-                timeout);
+                content != null ? content.getBytes(StandardCharsets.UTF_8) : null, headers, timeout);
     }
 
     /**
@@ -204,8 +200,7 @@ public class JRule {
      */
     protected String sendHttpPostRequest(String url, String contentType, byte[] content, Map<String, String> headers,
             @Nullable Duration timeout) {
-        return JRuleActionHandler.get().sendHttpPostRequest(url, contentType,
-                content != null ? new ByteArrayInputStream(content) : null, headers, timeout);
+        return JRuleActionHandler.get().sendHttpPostRequest(url, contentType, content, headers, timeout);
     }
 
     /**

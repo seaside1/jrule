@@ -13,17 +13,14 @@
 package org.openhab.automation.jrule.internal.handler;
 
 import java.io.IOException;
-import java.io.InputStream;
 import java.time.Duration;
 import java.util.Map;
-import java.util.Properties;
 
-import javax.ws.rs.HttpMethod;
+import javax.net.ssl.TrustManager;
 
 import org.eclipse.jdt.annotation.Nullable;
 import org.openhab.automation.jrule.exception.JRuleRuntimeException;
 import org.openhab.core.io.net.exec.ExecUtil;
-import org.openhab.core.io.net.http.HttpUtil;
 
 /**
  * The {@link JRuleEventHandler} is responsible for handling commands and status
@@ -35,11 +32,31 @@ public class JRuleActionHandler {
 
     private static final JRuleActionHandler INSTANCE = new JRuleActionHandler();
 
+    private volatile JRuleHttpClient httpClient = new JRuleHttpClient(null);
+
     private JRuleActionHandler() {
     }
 
     public static JRuleActionHandler get() {
         return INSTANCE;
+    }
+
+    /**
+     * Sets the trust manager for https requests, so that the certificates that openHAB trusts work in rules too
+     *
+     * @param trustManager Trust manager of openHAB
+     */
+    public void setTrustManager(TrustManager trustManager) {
+        final JRuleHttpClient oldClient = httpClient;
+        httpClient = new JRuleHttpClient(trustManager);
+        oldClient.close();
+    }
+
+    /**
+     * Cancels the running HTTP requests
+     */
+    public void dispose() {
+        httpClient.close();
     }
 
     public void executeCommandLine(String... commandLine) {
@@ -59,12 +76,7 @@ public class JRuleActionHandler {
      * @return Result as String
      */
     public String sendHttpGetRequest(String url, @Nullable Map<String, String> headers, @Nullable Duration timeout) {
-        try {
-            return HttpUtil.executeUrl(HttpMethod.GET, url, mapToProperties(headers), null, null,
-                    getTimeoutAsInt(timeout));
-        } catch (IOException e) {
-            throw new JRuleRuntimeException("Error executing Http action", e);
-        }
+        return sendHttpRequest("GET", url, headers, null, null, timeout);
     }
 
     /**
@@ -78,14 +90,9 @@ public class JRuleActionHandler {
      * @param timeout Time after the request will be canceled
      * @return Result as String
      */
-    public String sendHttpPutRequest(String url, String contentType, @Nullable InputStream content,
+    public String sendHttpPutRequest(String url, String contentType, byte @Nullable [] content,
             Map<String, String> headers, @Nullable Duration timeout) {
-        try {
-            return HttpUtil.executeUrl(HttpMethod.PUT, url, mapToProperties(headers), content, contentType,
-                    getTimeoutAsInt(timeout));
-        } catch (IOException e) {
-            throw new JRuleRuntimeException("Error executing Http action", e);
-        }
+        return sendHttpRequest("PUT", url, headers, contentType, content, timeout);
     }
 
     /**
@@ -100,14 +107,9 @@ public class JRuleActionHandler {
      * @param timeout Time after the request will be canceled
      * @return Result as String
      */
-    public String sendHttpPostRequest(String url, String contentType, @Nullable InputStream content,
+    public String sendHttpPostRequest(String url, String contentType, byte @Nullable [] content,
             Map<String, String> headers, @Nullable Duration timeout) {
-        try {
-            return HttpUtil.executeUrl(HttpMethod.POST, url, mapToProperties(headers), content, contentType,
-                    getTimeoutAsInt(timeout));
-        } catch (IOException e) {
-            throw new JRuleRuntimeException("Error executing Http action", e);
-        }
+        return sendHttpRequest("POST", url, headers, contentType, content, timeout);
     }
 
     /**
@@ -119,27 +121,15 @@ public class JRuleActionHandler {
      * @return Result as String
      */
     public String sendHttpDeleteRequest(String url, Map<String, String> headers, @Nullable Duration timeout) {
+        return sendHttpRequest("DELETE", url, headers, null, null, timeout);
+    }
+
+    private String sendHttpRequest(String method, String url, @Nullable Map<String, String> headers,
+            @Nullable String contentType, byte @Nullable [] content, @Nullable Duration timeout) {
         try {
-            return HttpUtil.executeUrl(HttpMethod.DELETE, url, mapToProperties(headers), null, null,
-                    getTimeoutAsInt(timeout));
-        } catch (IOException e) {
+            return httpClient.send(method, url, headers, contentType, content, timeout);
+        } catch (IOException | IllegalArgumentException e) {
             throw new JRuleRuntimeException("Error executing Http action", e);
         }
-    }
-
-    private static Properties mapToProperties(Map<String, String> headers) {
-        if (headers == null) {
-            return null;
-        }
-        Properties properties = new Properties();
-        properties.putAll(headers);
-        return properties;
-    }
-
-    private int getTimeoutAsInt(Duration timeout) {
-        if (timeout == null) {
-            return 0;
-        }
-        return (int) timeout.toMillis();
     }
 }

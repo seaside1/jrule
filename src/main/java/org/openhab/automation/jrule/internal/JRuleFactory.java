@@ -28,6 +28,7 @@ import org.openhab.core.audio.AudioHTTPServer;
 import org.openhab.core.automation.handler.ModuleHandlerFactory;
 import org.openhab.core.automation.type.ModuleTypeRegistry;
 import org.openhab.core.events.EventPublisher;
+import org.openhab.core.io.net.http.ExtensibleTrustManager;
 import org.openhab.core.items.ItemRegistry;
 import org.openhab.core.items.MetadataRegistry;
 import org.openhab.core.net.NetworkAddressService;
@@ -75,7 +76,8 @@ public class JRuleFactory {
             final @Reference CronScheduler cronScheduler, final @Reference MetadataRegistry metadataRegistry,
             final @Reference JRuleRuleProvider ruleProvider,
             final @Reference PersistenceServiceRegistry persistenceServiceRegistry,
-            final @Reference ModuleTypeRegistry moduleTypeRegistry) {
+            final @Reference ModuleTypeRegistry moduleTypeRegistry,
+            final @Reference ExtensibleTrustManager trustManager) {
         JRuleConfig config = new JRuleConfig(properties);
         config.initConfig();
         jRuleEngine = JRuleEngine.get();
@@ -89,7 +91,8 @@ public class JRuleFactory {
         JRuleItemRegistry.setMetadataRegistry(metadataRegistry);
         jRuleHandler = new JRuleHandler(config, itemRegistry, itemChannelLinkRegistry, thingRegistry, thingManager,
                 eventPublisher, eventSubscriber, voiceManager, audioHTTPServer, networkAddressService, cronScheduler,
-                componentContext.getBundleContext(), metadataRegistry, moduleTypeRegistry, allModuleHandlerFactories);
+                componentContext.getBundleContext(), metadataRegistry, moduleTypeRegistry, allModuleHandlerFactories,
+                trustManager);
         delayedInit.call(this::init);
     }
 
