@@ -1,0 +1,71 @@
+# yaml-language-server: $schema=https://coderabbit.ai/integrations/schema.v2.json
+# CodeRabbit AI code review configuration.
+# Docs: https://docs.coderabbit.ai/reference/configuration
+language: en-US
+
+reviews:
+  profile: chill
+  request_changes_workflow: false
+  high_level_summary: true
+  poem: false
+  review_status: true
+  collapse_walkthrough: true
+  auto_review:
+    enabled: true
+    drafts: false
+    base_branches:
+      - main
+  path_filters:
+    - "!target/**"
+    - "!img/**"
+    - "!**/*.png"
+    - "!src/main/history/**"
+  path_instructions:
+    - path: "**"
+      instructions: |
+        JRule is an openHAB automation add-on. It is not a standalone application: it runs only as a bundle
+        inside an openHAB runtime (OSGi / Apache Karaf) and depends on the openHAB core APIs.
+        The openHAB version comes from the parent POM version in pom.xml. It must match the openHAB
+        Docker image in src/test/java/**/integration_test/JRuleITBase.java. Flag changes that update one
+        without the other.
+    - path: "src/main/java/**/*.java"
+      instructions: |
+        JRule is an openHAB automation add-on written in Java 21 against the openHAB 5.x core APIs,
+        running inside an OSGi (Apache Felix/Karaf) container. Pay particular attention to:
+        - Thread safety in the rule engine, timers and event handling (rules run concurrently).
+        - Handling of UNDEF and NULL item states and other null values.
+        - OSGi class loading and dynamic compilation of user rules.
+        - File path handling that must also work on Windows.
+        - Backwards compatibility of the public API in the `rules`, `items`, `things` and `actions` packages,
+          since users compile their own rules against it.
+    - path: "src/main/resources/templates/**/*.ftlh"
+      instructions: |
+        FreeMarker templates that generate Java source code for items, things and actions.
+        Check that the generated code is valid Java (identifiers, escaping, imports) for all inputs.
+    - path: "src/test/**"
+      instructions: |
+        Unit tests (JUnit 5, Mockito). Integration tests under integration_test/ have their own instructions.
+        Flag timing-dependent assertions and fixed sleeps that are likely to make tests flaky.
+    - path: "src/test/java/**/integration_test/**"
+      instructions: |
+        Integration tests (IT*.java, run by maven-failsafe during `mvn verify`). They use Testcontainers to
+        start a real openHAB instance plus Mosquitto, InfluxDB, Toxiproxy and WireMock. The rules under test
+        are in src/test/java/**/rules/user/, and the openHAB config is in src/test/resources/docker/conf/.
+        New rule-engine features and bug fixes should come with a matching IT. Flag fixed sleeps; prefer Awaitility.
+    - path: "**/*.md"
+      instructions: |
+        User documentation. Check that code examples match the current public API and annotations.
+  tools:
+    pmd:
+      enabled: true
+    gitleaks:
+      enabled: true
+    markdownlint:
+      enabled: true
+    actionlint:
+      enabled: true
+    yamllint:
+      enabled: true
+
+chat:
+  auto_reply: true
